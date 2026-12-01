@@ -38,10 +38,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isSplash = location == '/splash';
       final isAuthRoute = location.startsWith('/login') || location == '/intro';
 
+      // A fresh sign-in carries the screen it belongs on — the wizard for an
+      // unfinished application, the shell for a submitted one. Sending every
+      // signed-in person on an auth route to '/' was the bug: the OTP screen
+      // was still resolving that route when this redirect disposed it, so a
+      // brand-new number landed on the shell and never saw registration.
       return switch (auth) {
         AuthUnknown() => isSplash ? null : '/splash',
         AuthSignedOut() => isAuthRoute ? null : '/intro',
-        AuthSignedIn() => isAuthRoute ? '/' : null,
+        AuthSignedIn(:final landingRoute) =>
+          isAuthRoute ? (landingRoute ?? '/') : null,
       };
     },
     routes: [

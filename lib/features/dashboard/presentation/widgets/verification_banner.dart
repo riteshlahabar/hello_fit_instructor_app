@@ -4,6 +4,11 @@ import '../../../../core/theme/tokens.dart';
 import '../../domain/dashboard_summary.dart';
 
 /// `.status` — the approval-gate strip under the greeting.
+///
+/// **Approved reads green** (client, 27-11-2026). The pack draws this strip
+/// in one colour for every stage, which left an approved trainer looking at
+/// the same amber band as one still waiting; the green is the pack's own
+/// success colour, from the pages 33/34 toast.
 class VerificationBanner extends StatelessWidget {
   const VerificationBanner({super.key, required this.state});
 
@@ -29,11 +34,16 @@ class VerificationBanner extends StatelessWidget {
       ),
     };
 
+    final approved = state == VerificationState.approved;
+    final titleInk = approved ? HFColors.okTitle : HFColors.statusTitle;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: HFColors.statusBg,
-        border: Border.all(color: HFColors.statusBorder),
+        color: approved ? HFColors.okBg : HFColors.statusBg,
+        border: Border.all(
+          color: approved ? HFColors.okBorder : HFColors.statusBorder,
+        ),
         borderRadius: BorderRadius.circular(HFRadius.status),
       ),
       child: Row(
@@ -46,17 +56,17 @@ class VerificationBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: HFColors.statusTitle,
+                    color: titleInk,
                   ),
                 ),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: HFColors.statusBody,
+                    color: approved ? HFColors.okBody : HFColors.statusBody,
                   ),
                 ),
               ],
@@ -71,10 +81,10 @@ class VerificationBanner extends StatelessWidget {
             ),
             child: Text(
               tag,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: HFColors.statusTag,
+                color: approved ? HFColors.okTitle : HFColors.statusTag,
               ),
             ),
           ),

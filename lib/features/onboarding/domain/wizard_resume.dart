@@ -73,3 +73,21 @@ String wizardResumeRoute(InstructorProfile? profile) {
   }
   return '/onboarding/bank';
 }
+
+/// Where a signed-in trainer belongs, from their profile alone.
+///
+/// No profile at all (or a profile that could not be read) means the wizard
+/// from the top. Anything past APPLIED has been submitted and belongs home
+/// even while it waits for approval — `submit` leaves the stage at
+/// DOCUMENTS_SUBMITTED and only an admin sets APPROVED, so gating the shell on
+/// APPROVED stranded every waiting trainer in the wizard (client, 20-11-2026).
+/// A REJECTED one lands home too, where the dashboard banner carries the news.
+///
+/// This is deliberately a pure function of the profile, not of the sign-in
+/// response: `hasInstructorProfile` has been true for brand-new numbers since
+/// the API started creating an instructor stub on first login (27-11-2026).
+String landingRouteFor(InstructorProfile? profile) {
+  if (profile == null) return wizardOrder.first;
+  if (profile.onboarding.stage != 'APPLIED') return '/';
+  return wizardResumeRoute(profile);
+}

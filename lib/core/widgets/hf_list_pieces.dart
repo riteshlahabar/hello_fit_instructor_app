@@ -2,11 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+/// What a count tile is counting, which is what gives it its colour.
+///
+/// The three tints are `HFStatusPill`'s own, so a trainer reads the same
+/// colour as the same meaning wherever it appears.
+enum HFTileTint {
+  /// A plain total — grey. Nothing is owed and nothing is finished.
+  neutral(HFColors.tileNeutralBg, HFColors.tileNeutralInk),
+
+  /// Confirmed, completed, done — green.
+  ok(HFColors.tileOkBg, HFColors.tileOkInk),
+
+  /// Still to happen or still owed an answer — orange.
+  warn(HFColors.tileWarnBg, HFColors.tileWarnInk);
+
+  const HFTileTint(this.background, this.ink);
+
+  final Color background;
+  final Color ink;
+}
+
 /// `.summary` / `.stats` — the row of small count tiles above a list.
+///
+/// **[tints] is opt-in** (client, 27-11-2026). Pages 30 and 39 were asked for
+/// in colour; Dashboard and Earnings draw this same widget and were not, so
+/// colour is passed in by the screen that wants it rather than applied here.
+/// One tint per tile, in the same order; a shorter list leaves the rest plain.
 class HFCountTiles extends StatelessWidget {
-  const HFCountTiles({super.key, required this.tiles});
+  const HFCountTiles({super.key, required this.tiles, this.tints = const []});
 
   final List<(String value, String label)> tiles;
+  final List<HFTileTint> tints;
+
+  HFTileTint? _tintAt(int index) =>
+      index < tints.length ? tints[index] : null;
 
   @override
   Widget build(BuildContext context) {
@@ -21,38 +50,53 @@ class HFCountTiles extends StatelessWidget {
           for (final (index, tile) in tiles.indexed) ...[
             if (index > 0) const SizedBox(width: 7),
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(9, 9, 9, 10),
-                decoration: BoxDecoration(
-                  color: HFColors.soft,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tile.$1,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                        color: HFColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tile.$2,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: HFColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
+              child: _Tile(
+                value: tile.$1,
+                label: tile.$2,
+                tint: _tintAt(index),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One tile. Plain with no tint, so Dashboard and Earnings are unchanged.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.value, required this.label, this.tint});
+
+  final String value;
+  final String label;
+  final HFTileTint? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 9, 9, 10),
+      decoration: BoxDecoration(
+        color: tint?.background ?? HFColors.soft,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              height: 1.1,
+              color: tint?.ink ?? HFColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 9, color: HFColors.muted),
+          ),
         ],
       ),
     );

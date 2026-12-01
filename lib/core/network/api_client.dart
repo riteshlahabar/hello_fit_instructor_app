@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../storage/token_store.dart';
+import 'api_recovery.dart';
 import 'api_result.dart';
+import 'network_failure.dart';
 import 'token_refresher.dart';
 
 /// Single Dio instance with the interceptors every request needs: bearer
@@ -44,6 +46,14 @@ class ApiClient {
 
   /// Rotation lives in its own object; see [TokenRefresher].
   late final _refresher = TokenRefresher(_dio, _tokenStore);
+
+  /// Mints a fresh access token on demand, re-reading the account's roles.
+  ///
+  /// For callers that have just *changed* those roles and so know the token in
+  /// hand is stale — `POST /app/instructor/apply` grants INSTRUCTOR, and every
+  /// other `/app/instructor/*` route requires it. Asking here is cheaper and
+  /// clearer than letting the next call fail into [recoveryFor]'s net.
+  Future<bool> refreshSession() => _refresher.refreshOnce();
 
   Future<void> _attachToken(
     RequestOptions options,
@@ -110,12 +120,18 @@ class ApiClient {
     required String filePath,
     required Map<String, dynamic> fields,
     T Function(dynamic data)? parse,
-  }) async {
-    final form = FormData.fromMap({
-      ...fields,
-      'file': await MultipartFile.fromFile(filePath),
-    });
-    return _send(() => _dio.post(path, data: form), parse);
+  }) {
+    // Built per attempt on purpose: a FormData is single-use, and [_send] may
+    // replay the request after a token refresh, which would otherwise post a
+    // body that has already been consumed.
+    Future<Response<dynamic>> post() async => _dio.post(
+      path,
+      data: FormData.fromMap({
+        ...fields,
+        'file': await MultipartFile.fromFile(filePath),
+      }),
+    );
+    return _send(post, parse);
   }
 
   /// Runs the request, retries once after a successful token refresh, and
@@ -149,18 +165,20 @@ class ApiClient {
       final error = (body['error'] as Map<String, dynamic>?) ?? const {};
       final code = (error['code'] as String?) ?? ApiErrorCode.unknown;
 
-      // An expired access token is recoverable exactly once per request.
-      if (!isRetry && code == ApiErrorCode.tokenExpired) {
-        final refreshed = await _refresher.refreshOnce();
-        if (refreshed) {
-          return _send(request, parse, isRetry: true);
-        }
-        onSessionExpired?.call();
-      }
-
-      if (code == ApiErrorCode.tokenInvalid ||
-          code == ApiErrorCode.unauthenticated) {
-        onSessionExpired?.call();
+      // A stale access token is recoverable exactly once per request — see
+      // [recoveryFor] for which codes qualify and why FORBIDDEN is one of them.
+      switch (recoveryFor(code, isRetry: isRetry)) {
+        case ApiRecovery.refreshAndRetry:
+          if (await _refresher.refreshOnce()) {
+            return _send(request, parse, isRetry: true);
+          }
+          // A FORBIDDEN that cannot be refreshed away is a real refusal, not a
+          // lost session, so only the token codes drop it.
+          if (code == ApiErrorCode.tokenExpired) onSessionExpired?.call();
+        case ApiRecovery.dropSession:
+          onSessionExpired?.call();
+        case ApiRecovery.none:
+          break;
       }
 
       return ApiFailure<T>(
@@ -174,17 +192,7 @@ class ApiClient {
         statusCode: response.statusCode,
       );
     } on DioException catch (e) {
-      return ApiFailure<T>(
-        code: ApiErrorCode.network,
-        message: switch (e.type) {
-          DioExceptionType.connectionTimeout ||
-          DioExceptionType.receiveTimeout =>
-            'The server took too long to respond.',
-          DioExceptionType.connectionError =>
-            'No connection. Check your network and try again.',
-          _ => 'Network error. Please try again.',
-        },
-      );
+      return networkFailure<T>(e);
     }
   }
 }

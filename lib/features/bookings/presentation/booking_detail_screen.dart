@@ -12,7 +12,6 @@ import '../../shell/presentation/widgets/trainer_page.dart';
 import '../data/bookings_providers.dart';
 import '../domain/booking_request.dart';
 import 'widgets/booking_close_actions.dart';
-import 'widgets/booking_state_strip.dart';
 
 /// Page 32 — Booking Details. Reached from the home screen's "Review"
 /// and from a card on page 30 or 37.
@@ -92,7 +91,6 @@ class _Body extends StatelessWidget {
     return _Frame(
       onRefresh: onRefresh,
       children: [
-        BookingStateStrip(detail: detail),
         const SizedBox(height: 12),
         HFCard(
           child: Row(

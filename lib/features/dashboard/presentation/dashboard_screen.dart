@@ -60,15 +60,12 @@ class DashboardScreen extends ConsumerWidget {
     // "Review" opens page 32 for that one request (client, 23-11-2026). With
     // no session id — an older API — it falls back to the Bookings tab rather
     // than pushing a route it cannot fill.
-    void review(BookingRequestPreview request) {
-      if (request.sessionId.isEmpty) {
+    void review(String sessionId) {
+      if (sessionId.isEmpty) {
         open(TrainerTab.bookings);
         return;
       }
-      context.pushNamed(
-        'booking-detail',
-        pathParameters: {'id': request.sessionId},
-      );
+      context.pushNamed('booking-detail', pathParameters: {'id': sessionId});
     }
 
     return [
@@ -92,7 +89,7 @@ class DashboardScreen extends ConsumerWidget {
         onAction: () => open(TrainerTab.bookings),
       ),
       for (final request in data.requests) ...[
-        RequestCard(request: request, onReview: () => review(request)),
+        RequestCard(request: request, onReview: review),
         const SizedBox(height: 10),
       ],
       const HFSectionHead(title: 'Quick actions'),

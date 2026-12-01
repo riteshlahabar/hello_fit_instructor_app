@@ -3,7 +3,7 @@
          from the debug manifest, so it is declared here. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="HelloFit Trainer"
+        android:label="HelloFit Partner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

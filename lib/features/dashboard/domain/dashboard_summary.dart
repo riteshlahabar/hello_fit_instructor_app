@@ -36,11 +36,41 @@ class ScheduleEntry {
   final String status;
 }
 
+/// One session inside a request card — a row of the opened card.
+///
+/// [requestId] is the `Assignment` accept and reject answer; [sessionId] is
+/// what Review opens page 32 for. They are different rows and both are
+/// needed, so neither is derived from the other.
+@immutable
+class RequestSessionPreview {
+  const RequestSessionPreview({
+    required this.requestId,
+    required this.sessionId,
+    required this.service,
+    required this.date,
+    required this.range,
+  });
+
+  final String requestId;
+  final String sessionId;
+  final String service;
+
+  /// `dd-mm-yyyy`, straight off the API — hard rule 4.
+  final String date;
+
+  /// `07:30 AM – 08:30 AM`.
+  final String range;
+}
+
 /// A booking request waiting on the trainer (spec 4.7).
 ///
-/// [sessionId] is what "Review" opens — page 32 is keyed by the session, not
-/// by the assignment the trainer is answering. Empty when the API predates the
-/// field, which keeps the card tappable without a crash.
+/// **One per booking, not per session** (client, 27-11-2026): a package is
+/// offered session by session, so the card is the customer and [sessions]
+/// are the sessions under it. [title] is the client's name; the arrow on
+/// the card opens [sessions], and each row reviews itself.
+///
+/// [sessionId] is the first session of the group, kept so a card with an
+/// empty [sessions] list still has something for Review to open.
 @immutable
 class BookingRequestPreview {
   const BookingRequestPreview({
@@ -48,12 +78,14 @@ class BookingRequestPreview {
     required this.title,
     required this.subtitle,
     this.sessionId = '',
+    this.sessions = const [],
   });
 
   final String initials;
   final String title;
   final String subtitle;
   final String sessionId;
+  final List<RequestSessionPreview> sessions;
 }
 
 /// Everything the dashboard renders, in one immutable value.

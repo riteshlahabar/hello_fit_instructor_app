@@ -141,34 +141,21 @@ class _State extends ConsumerState<PersonalInfoScreen> {
             ),
           ],
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: WizardField(
-                label: 'PIN CODE',
-                error: _errors['pincode'],
-                child: WizardInput(
-                  controller: _pincode,
-                  hint: '6-digit PIN',
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: WizardField(
-                label: 'COUNTRY',
-                child: WizardDropdown<String>(
-                  value: _country,
-                  items: const {'India': 'India', 'Other': 'Other'},
-                  onChanged: (v) => setState(() => _country = v ?? 'India'),
-                ),
-              ),
-            ),
-          ],
+        // COUNTRY was dropped on 27-11-2026 (client), the field-parity pass:
+        // page 66 could not edit it, HelloFit is home-service in India, and
+        // the PDF asks for it nowhere. `country` is still written — see
+        // `_save` — it is simply no longer a question. PIN CODE therefore has
+        // the row to itself rather than sitting in a half-empty two-up.
+        WizardField(
+          label: 'PIN CODE',
+          error: _errors['pincode'],
+          child: WizardInput(
+            controller: _pincode,
+            hint: '6-digit PIN',
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
         ),
         const SizedBox(height: 8),
         HFPrimaryButton(
@@ -176,12 +163,15 @@ class _State extends ConsumerState<PersonalInfoScreen> {
           busy: _busy,
           onPressed: _save,
         ),
-        SizedBox(
-          height: 22,
+        ConstrainedBox(
+          // A minimum rather than a fixed height: envelopeMessage joins the
+          // backend's field errors with newlines, and 22px clipped all but one.
+          constraints: const BoxConstraints(minHeight: 22),
           child: Center(
             child: Text(
               _status,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: HFColors.primary),
             ),
           ),
         ),

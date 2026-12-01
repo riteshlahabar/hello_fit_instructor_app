@@ -33,6 +33,13 @@ class BookingsScreen extends ConsumerWidget {
             ('${page.value?.summary.upcoming ?? 0}', 'Upcoming'),
             ('${page.value?.summary.pending ?? 0}', 'Pending'),
           ],
+          // Client, 27-11-2026. Pending is orange because it is the one of
+          // the three that is owed an answer.
+          tints: const [
+            HFTileTint.neutral,
+            HFTileTint.ok,
+            HFTileTint.warn,
+          ],
         ),
         const SizedBox(height: 12),
         HFSearchField(
@@ -67,10 +74,10 @@ class BookingsScreen extends ConsumerWidget {
           AsyncValue(:final value?) => [
             for (final row in value.rows) ...[
               BookingCard(
-                row: row,
-                onTap: () => context.pushNamed(
+                group: row,
+                onOpenSession: (sessionId) => context.pushNamed(
                   'booking-detail',
-                  pathParameters: {'id': row.sessionId},
+                  pathParameters: {'id': sessionId},
                 ),
               ),
               const SizedBox(height: 9),

@@ -26,17 +26,30 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
     };
   }
 
+  /// Starts the application — and then re-mints the access token.
+  ///
+  /// `apply` is the one `/app/instructor/*` route a CUSTOMER token may touch,
+  /// and it is what grants INSTRUCTOR. The token in hand was minted at OTP
+  /// verify and still claims CUSTOMER only, so without this refresh the very
+  /// next call — page 12's own date-of-birth PATCH, page 13's address PATCH,
+  /// the photo upload — comes back FORBIDDEN and the wizard cannot advance.
   Future<ApiResult<InstructorProfile>> apply({
     required String name,
     String? gender,
     int? experienceYears,
-  }) => _run(
-    () => _repo.apply(
-      name: name,
-      gender: gender,
-      experienceYears: experienceYears,
-    ),
-  );
+  }) async {
+    final result = await _run(
+      () => _repo.apply(
+        name: name,
+        gender: gender,
+        experienceYears: experienceYears,
+      ),
+    );
+    if (result.isSuccess) {
+      await ref.read(apiClientProvider).refreshSession();
+    }
+    return result;
+  }
 
   Future<ApiResult<InstructorProfile>> save(Map<String, dynamic> changes) =>
       _run(() => _repo.update(changes));
@@ -97,27 +110,18 @@ final profileControllerProvider =
       ProfileController.new,
     );
 
-/// Where a signed-in trainer belongs on launch.
+/// Where a signed-in trainer belongs — the profile call, then
+/// [landingRouteFor], which holds the rule and is tested on its own.
 ///
-/// A submitted application belongs at home even while it waits: `submit`
-/// leaves the stage at DOCUMENTS_SUBMITTED and approval is the admin's own
-/// step, so gating the shell on APPROVED stranded every waiting trainer in the
-/// wizard (client, 20-11-2026). The dashboard's verification banner carries
-/// the pending and rejected cases.
-///
-/// A still-unsubmitted applicant resumes at the first page they have not
-/// filled, rather than retyping page 12 — see [wizardResumeRoute].
+/// Read by the splash on launch and by the OTP screen after a sign-in; both
+/// navigate to what it returns rather than assuming the shell.
 ///
 /// Never throws. The splash waits on this before it navigates, so an error
 /// here would leave the app on the splash screen for good; the wizard is the
 /// safe answer, and it shows the real status once the profile call succeeds.
 final landingRouteProvider = FutureProvider<String>((ref) async {
   try {
-    final profile = await ref.watch(profileControllerProvider.future);
-    if (profile == null) return wizardOrder.first;
-    // Anything past APPLIED has been submitted: home, banner and all.
-    if (profile.onboarding.stage != 'APPLIED') return '/';
-    return wizardResumeRoute(profile);
+    return landingRouteFor(await ref.watch(profileControllerProvider.future));
   } catch (_) {
     return wizardOrder.first;
   }

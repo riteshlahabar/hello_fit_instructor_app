@@ -8,7 +8,6 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../../core/widgets/hf_otp_boxes.dart';
-import '../../onboarding/domain/wizard_resume.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/auth_providers.dart';
 import '../domain/app_session.dart';
@@ -81,35 +80,38 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         .read(authControllerProvider.notifier)
         .verifyOtp(mobile: widget.mobile, code: _code);
     if (!mounted) return;
-    setState(() => _busy = false);
 
     switch (result) {
+      // Stays busy through the landing call: the code is spent, so a second
+      // tap could only fail, and the router replaces this screen anyway.
       case ApiSuccess(:final data):
         await _land(data);
       case ApiFailure(:final message):
-        setState(() => _status = message);
+        setState(() {
+          _busy = false;
+          _status = message;
+        });
     }
   }
 
-  /// Where sign-in lands. A first OTP login only ever creates a CUSTOMER, so
-  /// an account with no profile row starts the wizard at page 12.
+  /// Resolves where this sign-in lands, then signs in — in that order, and
+  /// never the other way round. The router redirects off this screen the
+  /// instant the state flips, so anything decided afterwards is a race this
+  /// screen loses; it is the sign-in itself that carries the destination.
   ///
-  /// A submitted application goes home even while it waits for approval
-  /// (client, 20-11-2026). A still-unsubmitted one resumes at the first page
-  /// it has not filled, which takes the profile — hence the landing provider
-  /// rather than a constant.
+  /// A brand-new number has an empty stub profile (the API creates one on the
+  /// first `role: INSTRUCTOR` login), so the provider returns page 12. A
+  /// still-unsubmitted application resumes at the first page it has not
+  /// filled, and a submitted one goes home even while it waits for approval
+  /// (client, 20-11-2026).
+  ///
+  /// The tokens are already stored, so the profile call behind the provider is
+  /// authenticated. The notifier is read up front because this widget may be
+  /// gone by the time the call returns — the sign-in must still happen.
   Future<void> _land(AppSession session) async {
-    if (!session.hasInstructorProfile) {
-      context.go(wizardOrder.first);
-      return;
-    }
-    if (!session.needsApplication) {
-      context.go('/');
-      return;
-    }
+    final auth = ref.read(authControllerProvider.notifier);
     final route = await ref.refresh(landingRouteProvider.future);
-    if (!mounted) return;
-    context.go(route);
+    auth.completeSignIn(session, landingRoute: route);
   }
 
   String get _masked {

@@ -38,11 +38,16 @@ class AuthSignedOut extends AuthState {
 }
 
 class AuthSignedIn extends AuthState {
-  const AuthSignedIn(this.session);
+  const AuthSignedIn(this.session, {this.landingRoute});
 
   /// Null when the app started with a stored token and has not re-read the
   /// person yet — the token is enough to enter the shell.
   final AppSession? session;
+
+  /// The first screen this sign-in should show, resolved **before** the state
+  /// flipped so the router can redirect straight there. Null when the session
+  /// was restored from the keystore: the splash resolves that one itself.
+  final String? landingRoute;
 }
 
 /// Owns the session. Screens read it; nothing else writes tokens.
@@ -69,16 +74,22 @@ class AuthController extends Notifier<AuthState> {
   Future<ApiResult<OtpChallenge>> sendOtp(String mobile) =>
       _repo.sendOtp(mobile);
 
+  /// Checks the code and stores the tokens. Deliberately does **not** sign in:
+  /// flipping the state redirects the router off the OTP screen, so the caller
+  /// resolves where this person lands first and then calls [completeSignIn].
+  /// Signing in here made every new number race the redirect to the shell and
+  /// usually lose its registration wizard.
+  ///
+  /// The tokens are live the moment this returns, so the caller's profile call
+  /// is authenticated even though the app is not yet "signed in".
   Future<ApiResult<AppSession>> verifyOtp({
     required String mobile,
     required String code,
-  }) async {
-    final result = await _repo.verifyOtp(mobile: mobile, code: code);
-    if (result case ApiSuccess(:final data)) {
-      state = AuthSignedIn(data);
-    }
-    return result;
-  }
+  }) => _repo.verifyOtp(mobile: mobile, code: code);
+
+  /// Signs in, naming the screen the router must land on.
+  void completeSignIn(AppSession session, {required String landingRoute}) =>
+      state = AuthSignedIn(session, landingRoute: landingRoute);
 
   Future<void> signOut() async {
     await _repo.logout();

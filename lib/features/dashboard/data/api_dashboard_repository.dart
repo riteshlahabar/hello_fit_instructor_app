@@ -71,13 +71,29 @@ class ApiDashboardRepository implements DashboardRepository {
     status: json['status'] as String? ?? '',
   );
 
+  /// One card is one booking and `sessions` are the sessions under it
+  /// (client, 27-11-2026). `title` is the client name the API sends — the
+  /// fallback is only for an API build that predates the change.
   static BookingRequestPreview _request(Map<String, dynamic> json) =>
       BookingRequestPreview(
         initials: json['initials'] as String? ?? '?',
         title: json['title'] as String? ?? 'New client request',
         subtitle: json['subtitle'] as String? ?? '',
         sessionId: json['sessionId'] as String? ?? '',
+        sessions: _list(json['sessions'], _requestSession),
       );
+
+  static RequestSessionPreview _requestSession(Map<String, dynamic> json) {
+    final slot = (json['slot'] as Map<String, dynamic>?) ?? const {};
+
+    return RequestSessionPreview(
+      requestId: json['requestId'] as String? ?? '',
+      sessionId: json['sessionId'] as String? ?? '',
+      service: json['service'] as String? ?? '',
+      date: slot['date'] as String? ?? '',
+      range: slot['range'] as String? ?? '',
+    );
+  }
 
   /// `APPROVED` is the only stage that clears the banner. `REJECTED` shows
   /// the rejected variant; everything else is still in the pipeline.

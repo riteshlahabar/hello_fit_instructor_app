@@ -38,19 +38,12 @@ class AppSession {
 
   bool get isInstructor => roles.contains('INSTRUCTOR');
 
-  /// Where this person belongs after sign-in.
-  ///
-  /// A first OTP login only ever creates a CUSTOMER (`auth.service.ts`), so in
-  /// the trainer app the common case is "apply first".
-  ///
-  /// Only a **still-unsubmitted** application goes back to the wizard. The old
-  /// rule asked for `APPROVED`, which sent every trainer waiting on
-  /// verification back to page 12 at each login — `submit` leaves the stage at
-  /// DOCUMENTS_SUBMITTED and approval is the admin's own step, so the wait was
-  /// unreachable from the shell (client, 20-11-2026). A REJECTED trainer lands
-  /// home too, where the dashboard banner carries the news.
-  bool get needsApplication =>
-      !hasInstructorProfile || instructorOnboardingStage == 'APPLIED';
+  // There was a `needsApplication` getter here, gated on
+  // `!hasInstructorProfile`. It was written when a first OTP login only ever
+  // created a CUSTOMER; since 27-11-2026 the API creates an instructor stub on
+  // the first `role: INSTRUCTOR` login, so that half was never true again and
+  // a new number read as an existing trainer. Where someone lands is decided
+  // from the profile itself — `landingRouteProvider` + `wizardResumeRoute`.
 }
 
 /// Whether the OTP was accepted and how long it lives.

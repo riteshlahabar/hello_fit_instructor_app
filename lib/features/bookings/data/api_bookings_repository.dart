@@ -1,5 +1,6 @@
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
+import '../domain/booking_group.dart';
 import '../domain/booking_models.dart';
 import '../domain/booking_request.dart';
 import '../domain/bookings_repository.dart';
@@ -10,9 +11,12 @@ class ApiBookingsRepository implements BookingsRepository {
 
   final ApiClient _api;
 
-  static List<BookingRow> _rows(dynamic data) => switch (data) {
-    final List<dynamic> list =>
-      list.map((e) => BookingRow.fromJson(e as Map<String, dynamic>)).toList(),
+  /// One entry per booking since 27-11-2026 — the API folds the sessions.
+  static List<BookingGroup> _rows(dynamic data) => switch (data) {
+    final List<dynamic> list => list
+        .whereType<Map<String, dynamic>>()
+        .map(BookingGroup.fromJson)
+        .toList(),
     _ => const [],
   };
 
@@ -23,7 +27,7 @@ class ApiBookingsRepository implements BookingsRepository {
     BookingFilter filter = BookingFilter.all,
     String? query,
   }) async {
-    final result = await _api.get<List<BookingRow>>(
+    final result = await _api.get<List<BookingGroup>>(
       '/app/instructor/bookings',
       query: {
         if (filter != BookingFilter.all) 'status': filter.name,

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'booking_group.dart';
 
 /// The slot shape every trainer screen reuses, as `/app/instructor/*` sends it.
 /// `date` is already `dd-mm-yyyy` and the clock already 12-hour — the backend
@@ -152,6 +153,7 @@ class BookingSummary {
 class BookingPage {
   const BookingPage({required this.rows, required this.summary});
 
-  final List<BookingRow> rows;
+  /// One entry per **booking** since 27-11-2026, not per session.
+  final List<BookingGroup> rows;
   final BookingSummary summary;
 }

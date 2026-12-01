@@ -13,7 +13,8 @@ import 'widgets/wizard_scaffold.dart';
 /// Page 16 — Certifications & Documents. Step 5 of 6.
 ///
 /// The rows are the API's own `onboarding.requiredDocuments`, not a list
-/// hard-coded here: the policy lives in `settings.defaults.ts`.
+/// hard-coded here: the policy lives in `settings.defaults.ts`. No profile
+/// photo row (client, 26-11-2026) — page 12 already takes it.
 class DocumentsScreen extends ConsumerStatefulWidget {
   const DocumentsScreen({super.key, this.inWizard = true});
 
@@ -35,7 +36,6 @@ class _State extends ConsumerState<DocumentsScreen> {
     'BANK_DETAILS': 'Bank details',
     'YOGA_CERTIFICATION': 'Certification',
     'POLICE_VERIFICATION': 'Police verification',
-    'PHOTO': 'Profile photo',
     'OTHER': 'Other document',
   };
 

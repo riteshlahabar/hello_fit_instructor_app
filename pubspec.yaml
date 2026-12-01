@@ -28,25 +28,35 @@ dev_dependencies:
   #   dart run flutter_launcher_icons
   flutter_launcher_icons: ^0.14.4
 
-# Launcher icon, generated from the client's supplied logo (24-11-2026).
+  # Build-time only, for tool/build_icon.dart — squares the client artwork up
+  # to the 1024 iOS wants. Never imported by the app.
+  image: ^4.5.4
+
+# Launcher icon, from the client's `Hellofit-Trainer.png` (28-11-2026) — the
+# "Hf" badge on charcoal, which is this app's own icon. The customer app keeps
+# the orange badge, so the two no longer share artwork.
 #
-# `assets/images/logo.png` is byte-for-byte the same badge the customer app
-# uses: 2048x2048, transparent corners, ground **#E53D29** — the artwork's own
-# value, not the #E33E29 brand token, because two near shades meet as a visible
-# seam ring under Android's adaptive mask. iOS forbids alpha, so the corners
-# are filled with that orange instead of the tool's default white.
+# `assets/images/app_icon.png` is that file squared up to 1024 by
+# `tool/build_icon.dart`, ground **#2B2A29** — the artwork's own charcoal, used
+# verbatim as `adaptive_icon_background` so the 16% inset the tool puts around
+# the foreground leaves no seam. The same file serves both roles: full-bleed
+# for legacy Android and iOS (which forbids alpha), inset for the adaptive
+# layer, which keeps the HELLOFIT wordmark inside every launcher mask.
 #
-# **Both apps therefore carry the same icon.** The launcher tells them apart by
-# label only, and the label is still `instructor_app` — the open question of
-# 24-11-2026. → `state/resume/standing.md`
+# `assets/images/logo.png` is untouched — it is the in-app badge (splash, auth
+# header, intro chrome), not the launcher icon.
+#
+# Re-run after changing the artwork:
+#   dart run tool/build_icon.dart ../Hellofit-Trainer.png
+#   dart run flutter_launcher_icons
 flutter_launcher_icons:
-  image_path: "assets/images/logo.png"
+  image_path: "assets/images/app_icon.png"
   android: true
-  adaptive_icon_background: "#E53D29"
-  adaptive_icon_foreground: "assets/images/logo.png"
+  adaptive_icon_background: "#2B2A29"
+  adaptive_icon_foreground: "assets/images/app_icon.png"
   ios: true
   remove_alpha_ios: true
-  background_color_ios: "#E53D29"
+  background_color_ios: "#2B2A29"
 
 flutter:
   uses-material-design: true

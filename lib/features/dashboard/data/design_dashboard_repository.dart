@@ -54,10 +54,28 @@ class DesignDashboardRepository implements DashboardRepository {
         ),
       ],
       requests: [
+        // One card per booking: the name is the heading and the sessions sit
+        // under the arrow (client, 27-11-2026).
         BookingRequestPreview(
           initials: 'AK',
-          title: 'New client request',
+          title: 'Aditi K.',
           subtitle: 'From Aditi K. · Personal training',
+          sessions: [
+            RequestSessionPreview(
+              requestId: 'design-req-1',
+              sessionId: 'design-ses-1',
+              service: 'Personal Training',
+              date: '02-12-2026',
+              range: '07:30 AM – 08:30 AM',
+            ),
+            RequestSessionPreview(
+              requestId: 'design-req-2',
+              sessionId: 'design-ses-2',
+              service: 'Personal Training',
+              date: '04-12-2026',
+              range: '07:30 AM – 08:30 AM',
+            ),
+          ],
         ),
       ],
     );

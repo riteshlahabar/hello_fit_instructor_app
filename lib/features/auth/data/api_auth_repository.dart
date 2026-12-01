@@ -32,6 +32,10 @@ class ApiAuthRepository implements AuthRepository {
       body: {
         'mobile': mobile,
         'code': code,
+        // Tells the API which profile a first login creates. Without it the
+        // account would be made a CUSTOMER and show in the admin panel's
+        // customer list instead of its trainer list (client, 27-11-2026).
+        'role': 'INSTRUCTOR',
         'device': {
           'platform': Platform.isIOS ? 'IOS' : 'ANDROID',
           'deviceId': await _deviceId(),

@@ -21,6 +21,25 @@ abstract final class HFColors {
   static const statusBody = Color(0xFF94685C);
   static const statusTag = Color(0xFFA33D2B);
 
+  // The approved banner reads green (client, 27-11-2026). All four are the
+  // pack's own success colours: the pages 33/34 toast (#e4f1e8 / #286443),
+  // page 45's success-message border, and the online badge's ink.
+  static const okBg = Color(0xFFE4F1E8);
+  static const okBorder = Color(0xFFC9E5D0);
+  static const okTitle = Color(0xFF286443);
+  static const okBody = Color(0xFF58734E);
+
+  // The count tiles above a list read in colour (client, 27-11-2026) — pages
+  // 30 and 39. Every pair is one of `HFStatusPill`'s own four tints, so the
+  // same colour means the same thing on a tile as on a pill: grey is a plain
+  // total, green is confirmed or done, orange is still owed an answer.
+  static const tileNeutralBg = Color(0xFFEEE8E1);
+  static const tileNeutralInk = Color(0xFF71665C);
+  static const tileOkBg = Color(0xFFE9F0E5);
+  static const tileOkInk = Color(0xFF58734E);
+  static const tileWarnBg = Color(0xFFFFF0E8);
+  static const tileWarnInk = Color(0xFFA43D2B);
+
   // Cards
   static const metricCaption = Color(0xFF81766B);
   static const avatarBg = Color(0xFFE8D4C2);
