@@ -32,6 +32,11 @@ InstructorProfile profile(int upto) => InstructorProfile(
     city: upto >= 2 ? 'Pune' : null,
     state: upto >= 2 ? 'Maharashtra' : null,
     pincode: upto >= 2 ? '411038' : null,
+    // Starred on page 13 since 01-12-2026, so it gates step 2 with the
+    // address — an applicant from before that date is brought back for it.
+    emergencyContactName: upto >= 2 ? 'Asha Joshi' : null,
+    emergencyContactRelation: upto >= 2 ? 'SPOUSE' : null,
+    emergencyContactMobile: upto >= 2 ? '9876543210' : null,
     qualification: upto >= 3 ? 'Certified Personal Trainer' : null,
     clientsTrainedBand: upto >= 3 ? '26-50' : null,
     serviceLocality: upto >= 6 ? 'Kothrud' : null,

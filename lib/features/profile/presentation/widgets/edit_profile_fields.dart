@@ -12,7 +12,7 @@ import 'edit_profile_controllers.dart';
 /// not editable: it is the login identity and no API route changes it.
 List<Widget> basicFields({
   required EditProfileControllers c,
-  required Map<String, String?> errors,
+  required Map<String, String> errors,
   required String mobile,
   required String? gender,
   required String dobText,
@@ -67,7 +67,7 @@ List<Widget> basicFields({
 /// 19-11-2026 and page 14 already follows it.
 List<Widget> professionalFields({
   required EditProfileControllers c,
-  required Map<String, String?> errors,
+  required Map<String, String> errors,
   required String? qualification,
   required String? clientBand,
   required ValueChanged<String?> onQualification,
@@ -113,11 +113,11 @@ List<Widget> professionalFields({
 /// the client asked for every field editable in one place (20-11-2026).
 List<Widget> locationFields({
   required EditProfileControllers c,
-  required Map<String, String?> errors,
+  required Map<String, String> errors,
   required double radius,
   required ValueChanged<double> onRadius,
 }) => [
-  const WizardSectionLabel('ADDRESS & SERVICE AREA'),
+  const WizardSectionLabel('PERMANENT ADDRESS & SERVICE AREA'),
   WizardField(
     label: 'ADDRESS *',
     error: errors['addressLine'],

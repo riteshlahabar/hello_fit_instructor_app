@@ -17,7 +17,11 @@ class DocumentRow extends StatelessWidget {
   final String label;
   final InstructorDocument? document;
   final bool busy;
-  final VoidCallback onUpload;
+
+  /// Null on a certificate row (01-12-2026): a multi-upload type grows, so
+  /// the action is ADD at the foot of the list rather than REPLACE on a row.
+  final VoidCallback? onUpload;
+
   final VoidCallback? onDelete;
 
   @override
@@ -87,17 +91,18 @@ class DocumentRow extends StatelessWidget {
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
                   color: const Color(0xFF9A8C7E),
                 ),
-              TextButton(
-                onPressed: onUpload,
-                child: Text(
-                  uploaded ? 'REPLACE' : 'UPLOAD',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: HFColors.primary,
+              if (onUpload != null)
+                TextButton(
+                  onPressed: onUpload,
+                  child: Text(
+                    uploaded ? 'REPLACE' : 'UPLOAD',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: HFColors.primary,
+                    ),
                   ),
                 ),
-              ),
             ],
           ],
         ),

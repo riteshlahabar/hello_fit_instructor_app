@@ -25,13 +25,25 @@ bool _blank(String? value) => value == null || value.trim().isEmpty;
 bool _profileDone(InstructorProfile p) =>
     !_blank(p.name) && !_blank(p.gender) && p.dob != null;
 
-/// Page 13 — the postal address. `landmark` is optional on the screen, so it
-/// is not a gate; `pincode` is, because the screen validates it.
+/// Page 13 — the permanent address and the emergency contact. `landmark` is
+/// optional on the screen, so it is not a gate; `pincode` is, because the
+/// screen validates it.
+///
+/// The emergency contact joined the gate on 01-12-2026 (client), which is how
+/// an applicant who registered before that date is asked for it: it is a
+/// starred field and submission is deliberately **not** blocked on it, so
+/// resume is the one place that brings them back to fill it in.
+///
+/// The current address is not a gate — ticking "same as permanent" is a
+/// complete answer, and the API refuses to store the one incomplete state.
 bool _personalDone(InstructorProfile p) =>
     !_blank(p.contact.addressLine) &&
     !_blank(p.contact.city) &&
     !_blank(p.contact.state) &&
-    !_blank(p.contact.pincode);
+    !_blank(p.contact.pincode) &&
+    !_blank(p.contact.emergencyContactName) &&
+    !_blank(p.contact.emergencyContactRelation) &&
+    !_blank(p.contact.emergencyContactMobile);
 
 /// Page 14 — professional background.
 bool _professionalDone(InstructorProfile p) =>
@@ -77,17 +89,23 @@ String wizardResumeRoute(InstructorProfile? profile) {
 /// Where a signed-in trainer belongs, from their profile alone.
 ///
 /// No profile at all (or a profile that could not be read) means the wizard
-/// from the top. Anything past APPLIED has been submitted and belongs home
-/// even while it waits for approval — `submit` leaves the stage at
-/// DOCUMENTS_SUBMITTED and only an admin sets APPROVED, so gating the shell on
-/// APPROVED stranded every waiting trainer in the wizard (client, 20-11-2026).
-/// A REJECTED one lands home too, where the dashboard banner carries the news.
+/// from the top. After that the question is one flag: **is registration
+/// finished** — the whole wizard through the document upload, which is what
+/// the API stamps on `POST submit` (client, 02-12-2026). Verifying an OTP is
+/// not registration, so an unfinished applicant resumes the wizard however
+/// many times they sign in.
+///
+/// Registered is not approved: a trainer waiting on review, and a rejected
+/// one, both land home — `submit` leaves the stage at DOCUMENTS_SUBMITTED and
+/// only an admin sets APPROVED, so gating the shell on approval stranded every
+/// waiting trainer in the wizard (client, 20-11-2026). The dashboard banner
+/// carries the news in both cases.
 ///
 /// This is deliberately a pure function of the profile, not of the sign-in
 /// response: `hasInstructorProfile` has been true for brand-new numbers since
 /// the API started creating an instructor stub on first login (27-11-2026).
 String landingRouteFor(InstructorProfile? profile) {
   if (profile == null) return wizardOrder.first;
-  if (profile.onboarding.stage != 'APPLIED') return '/';
+  if (profile.onboarding.registered) return '/';
   return wizardResumeRoute(profile);
 }

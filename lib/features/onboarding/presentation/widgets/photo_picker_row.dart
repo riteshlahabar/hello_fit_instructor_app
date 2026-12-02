@@ -4,18 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/tokens.dart';
+import '../../../profile/domain/upload_rules.dart';
+import 'photo_sample_sheet.dart';
 
 /// `.photo-area` — dashed panel with the round avatar and an UPLOAD button.
 /// Picks the file only; the caller decides when to send it.
+///
+/// **See sample** opens [PhotoSampleSheet] (client, 01-12-2026): applicants
+/// were uploading full-body and group shots because nothing on the screen said
+/// what the picture is for.
 class PhotoPickerRow extends StatelessWidget {
   const PhotoPickerRow({
     super.key,
     required this.onPicked,
+    required this.rules,
     this.file,
     this.busy = false,
   });
 
   final ValueChanged<String> onPicked;
+
+  /// Size cap and accepted types, for the sheet. From the API, never typed in.
+  final UploadRules rules;
+
   final File? file;
   final bool busy;
 
@@ -58,10 +69,39 @@ class PhotoPickerRow extends StatelessWidget {
                 : Image.file(file!, fit: BoxFit.cover, width: 62, height: 62),
           ),
           const SizedBox(width: 14),
-          const Expanded(
-            child: Text(
-              'Add your profile photo',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Add your profile photo',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                InkWell(
+                  onTap: () => PhotoSampleSheet.show(context, rules),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.help_outline_rounded,
+                        size: 12,
+                        color: HFColors.primary,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'SEE SAMPLE PHOTO',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: HFColors.primary,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 8),

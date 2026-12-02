@@ -20,4 +20,4 @@ The one rule that matters most here, repeated because this is the directory it g
 Was `instructor_app/` until 19 Nov 2026. `android/`, `ios/` and `instructor_app.iml` still
 carry the old id.
 
-Day-to-day history is in `../worklog/`. Read the latest entry before trusting `../state/`.
+Pending and completed points: `../state/pending-completed.md` — read it first. There is no work log and no resume file (01-12-2026).

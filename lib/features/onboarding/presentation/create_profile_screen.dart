@@ -10,10 +10,10 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/upload_rules.dart';
 import '../data/create_profile_submitter.dart';
-import 'widgets/dob_gender_row.dart';
+import 'widgets/create_profile_fields.dart';
 import 'widgets/photo_picker_row.dart';
-import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
 
 /// Page 12 — Create Trainer Profile. Step 1 of 6.
@@ -146,48 +146,33 @@ class _State extends ConsumerState<CreateProfileScreen> {
       onBack: context.canPop() ? context.pop : null,
       children: [
         const WizardSectionLabel('PROFILE PHOTO'),
-        PhotoPickerRow(file: _photo, busy: _busy, onPicked: _pickPhoto),
-        const WizardSectionLabel('BASIC INFORMATION'),
-        WizardField(
-          label: 'FULL NAME *',
-          error: _nameError,
-          child: WizardInput(
-            controller: _name,
-            hint: 'Enter your full name',
-            onChanged: (_) {
-              if (_nameError != null) setState(() => _nameError = null);
-            },
-          ),
+        PhotoPickerRow(
+          file: _photo,
+          busy: _busy,
+          onPicked: _pickPhoto,
+          // Whatever the API published; the const default covers the first
+          // paint, before the profile has loaded.
+          rules:
+              ref.read(profileControllerProvider).value?.onboarding.uploads ??
+              const UploadRules(),
         ),
-        // Asked here since 27-11-2026 (client): page 66 could edit an email
-        // address that registration never collected, so a trainer had to go
-        // looking for Edit Profile to supply one. Same label, same hint and
-        // same optionality as page 66 — the two screens have to agree.
-        WizardField(
-          label: 'EMAIL ADDRESS',
-          error: _emailError,
-          child: WizardInput(
-            controller: _email,
-            hint: 'you@example.com',
-            keyboardType: TextInputType.emailAddress,
-            onChanged: (_) {
-              if (_emailError != null) setState(() => _emailError = null);
-            },
-          ),
-        ),
-        DobGenderRow(
+        ...createProfileFields(
+          name: _name,
+          email: _email,
+          nameError: _nameError,
+          emailError: _emailError,
+          onNameChanged: () {
+            if (_nameError != null) setState(() => _nameError = null);
+          },
+          onEmailChanged: () {
+            if (_emailError != null) setState(() => _emailError = null);
+          },
           dobText: _dob == null ? '' : formatDdMmYyyy(_dob!),
           gender: _gender,
           genders: _genders,
           onPickDob: _pickDob,
           onGenderChanged: (value) => setState(() => _gender = value),
-        ),
-        WizardField(
-          label: 'MOBILE NUMBER',
-          child: WizardInput(
-            controller: TextEditingController(text: mobile ?? ''),
-            enabled: false,
-          ),
+          mobile: mobile ?? '',
         ),
         const SizedBox(height: 8),
         HFPrimaryButton(

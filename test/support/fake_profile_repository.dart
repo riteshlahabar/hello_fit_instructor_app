@@ -32,6 +32,9 @@ class FakeProfileRepository implements ProfileRepository {
       codeOfConductAccepted: true,
       canSubmit: true,
       blockedBy: const [],
+      // The API stamps registration on `POST submit`, which is also what
+      // moves the stage off APPLIED — so the fake keeps the two in step.
+      registered: stage != 'APPLIED',
     ),
     documents: const [],
     contact: const ProfileContact(

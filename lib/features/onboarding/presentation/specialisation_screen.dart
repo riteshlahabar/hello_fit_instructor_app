@@ -6,24 +6,23 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_providers.dart';
 import '../../catalog/domain/service_category.dart';
-import '../../offerings/data/offerings_providers.dart';
-import '../../offerings/domain/instructor_offering.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/specialisation_submitter.dart';
 import 'widgets/category_pick_list.dart';
-import 'widgets/service_pick_list.dart';
 import 'widgets/wizard_scaffold.dart';
 
 /// Page 15 — Fitness Specialization. Step 4 of 6.
 ///
-/// Two writes: `PATCH /app/instructor/profile { specialisations }` and
-/// `PUT /app/instructor/services` — see [SpecialisationSubmitter].
+/// **Categories only** (client, 01-12-2026): "only show the category, remove
+/// the service — it will be the choice of admin which service provided."
+/// Which services a trainer may deliver is now entirely ops's call, set in the
+/// admin panel's assign dialog, so the screen no longer offers the service
+/// picker and no longer writes `PUT /app/instructor/services`. One write
+/// remains: `PATCH /app/instructor/profile { specialisations }`.
 ///
 /// The tiles are the live `ServiceCategory` master since 19-11-2026 (client),
 /// not the ten hard-coded rows the HTML drew. What the profile stores is the
-/// category **name**, because `specialisations` is a `String[]`; the services
-/// underneath are stored by id as `instructor_services` rows, and are added
-/// **pending** — ops approves them (spec 6.3, client 26-11-2026).
+/// category **name**, because `specialisations` is a `String[]`.
 class SpecialisationScreen extends ConsumerStatefulWidget {
   const SpecialisationScreen({super.key});
 
@@ -33,26 +32,16 @@ class SpecialisationScreen extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<SpecialisationScreen> {
   final _selected = <String>{};
-  final _services = <String>{};
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
-  bool _servicesLoaded = false;
 
-  /// Categories come off the profile, services off `instructor_services` —
-  /// two reads, so two latches rather than one.
   void _prefill() {
+    if (_loaded) return;
     final profile = ref.read(profileControllerProvider).value;
-    if (!_loaded && profile != null) {
-      _loaded = true;
-      _selected.addAll(profile.specialisations);
-    }
-
-    final offerings = ref.read(offeringsControllerProvider).value;
-    if (!_servicesLoaded && offerings != null) {
-      _servicesLoaded = true;
-      _services.addAll(offerings.map((o) => o.serviceId));
-    }
+    if (profile == null) return;
+    _loaded = true;
+    _selected.addAll(profile.specialisations);
   }
 
   Future<void> _save() async {
@@ -67,11 +56,7 @@ class _State extends ConsumerState<SpecialisationScreen> {
     });
     final error = await SpecialisationSubmitter(
       ref.read(profileControllerProvider.notifier),
-      ref.read(offeringsControllerProvider.notifier),
-    ).submit(
-      categoryNames: _selected.toList(),
-      serviceIds: _services.toList(),
-    );
+    ).submit(categoryNames: _selected.toList());
     if (!mounted) return;
     setState(() => _busy = false);
 
@@ -82,24 +67,14 @@ class _State extends ConsumerState<SpecialisationScreen> {
     setState(() => _status = error);
   }
 
-  /// Unticking a category withdraws its services too, or the save would claim
-  /// services in a category the trainer is not listed under. They are
-  /// re-tickable the moment the category goes back on.
   void _toggleCategory(ServiceCategory category) => setState(() {
-    if (_selected.remove(category.name)) {
-      final known = ref.read(categoryServicesProvider(category.id)).value;
-      if (known != null) _services.removeAll(known.map((s) => s.id));
-    } else {
-      _selected.add(category.name);
-    }
+    if (!_selected.remove(category.name)) _selected.add(category.name);
   });
 
   @override
   Widget build(BuildContext context) {
     ref.watch(profileControllerProvider);
-    final offerings = ref.watch(offeringsControllerProvider);
     _prefill();
-    final categories = ref.watch(serviceCategoriesProvider);
 
     return WizardScaffold(
       stepLabel: 'STEP 4 OF 6',
@@ -109,21 +84,11 @@ class _State extends ConsumerState<SpecialisationScreen> {
           'Select the training areas you specialise in. This helps us match '
           'you with clients who share your fitness goals.',
       onBack: context.canPop() ? context.pop : null,
-      // The masters, not the profile: `_selected` and `_services` are drafts.
+      // The master, not the profile: `_selected` is a draft.
       onRefresh: () => ref.refresh(serviceCategoriesProvider.future),
       children: [
         const WizardSectionLabel('CHOOSE YOUR CATEGORIES'),
         CategoryPickList(selectedNames: _selected, onToggle: _toggleCategory),
-        const SizedBox(height: 4),
-        const WizardSectionLabel('CHOOSE THE SERVICES YOU OFFER'),
-        ServicePickList(
-          categories: _chosen(categories.value ?? const []),
-          selectedServiceIds: _services,
-          pendingServiceIds: _pending(offerings.value ?? const []),
-          onToggle: (service) => setState(() {
-            if (!_services.remove(service.id)) _services.add(service.id);
-          }),
-        ),
         const SizedBox(height: 6),
         Text(
           _tally,
@@ -132,6 +97,14 @@ class _State extends ConsumerState<SpecialisationScreen> {
             fontWeight: FontWeight.w600,
             color: Color(0xFF75695E),
           ),
+        ),
+        const SizedBox(height: 6),
+        // Said plainly, because the screen used to ask and no longer does:
+        // a trainer who looked for the service list should know where it went.
+        const Text(
+          'The services you deliver inside these categories are set by the '
+          'HelloFit team after your profile is approved.',
+          style: TextStyle(fontSize: 10, height: 1.5, color: HFColors.muted),
         ),
         const SizedBox(height: 16),
         HFPrimaryButton(
@@ -157,19 +130,6 @@ class _State extends ConsumerState<SpecialisationScreen> {
 
   String get _tally {
     final c = _selected.length;
-    final s = _services.length;
-    return 'Selected: $c ${c == 1 ? "category" : "categories"} · '
-        '$s ${s == 1 ? "service" : "services"}';
+    return 'Selected: $c ${c == 1 ? "category" : "categories"}';
   }
-
-  /// Service ids already saved but not yet approved, so the tile can say so.
-  Set<String> _pending(List<InstructorOffering> offerings) => offerings
-      .where((o) => !o.approved)
-      .map((o) => o.serviceId)
-      .toSet();
-
-  /// The ticked categories, by name — `specialisations` stores names, so a
-  /// renamed category simply stops matching and its services stop showing.
-  List<ServiceCategory> _chosen(List<ServiceCategory> all) =>
-      all.where((c) => _selected.contains(c.name)).toList();
 }

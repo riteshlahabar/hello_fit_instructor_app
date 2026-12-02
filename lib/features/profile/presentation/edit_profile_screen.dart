@@ -9,21 +9,26 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../onboarding/presentation/widgets/personal_extras_section.dart';
 import '../../onboarding/presentation/widgets/photo_picker_row.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
 import '../data/profile_providers.dart';
-import 'widgets/edit_profile_controllers.dart';
+import '../domain/upload_rules.dart';
 import 'widgets/edit_profile_fields.dart';
+import 'widgets/edit_profile_form.dart';
 
 /// Page 66 — Edit Profile, reached from the profile tab.
 ///
 /// Every field a trainer owns is editable here in one pass (client,
 /// 20-11-2026), so it carries pages 13, 14 and 18's fields as well as page
-/// 66's own. Specialisations and documents keep their own screens — a tile
-/// grid and a file list do not belong in a text form.
+/// 66's own — including, since 01-12-2026, the current address and the
+/// emergency contact. Specialisations and documents keep their own screens: a
+/// tile grid and a file list do not belong in a text form.
 ///
-/// Saving is one `PATCH /app/instructor/profile` and then a pop: this screen
-/// is not in the wizard chain and must never push the next step.
+/// Prefill, validation and the request body live in [EditProfileForm]; this
+/// file is the layout and the save. Saving is one
+/// `PATCH /app/instructor/profile` and then a pop — the screen is not in the
+/// wizard chain and must never push the next step.
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -32,21 +37,15 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<EditProfileScreen> {
-  final _c = EditProfileControllers();
-  final _errors = <String, String?>{};
+  final _form = EditProfileForm();
   File? _photo;
-  String? _gender;
-  String? _qualification;
-  String? _clientBand;
-  DateTime? _dob;
-  double _radius = 10;
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
 
   @override
   void dispose() {
-    _c.dispose();
+    _form.dispose();
     super.dispose();
   }
 
@@ -55,35 +54,18 @@ class _State extends ConsumerState<EditProfileScreen> {
     final profile = ref.read(profileControllerProvider).value;
     if (profile == null) return;
     _loaded = true;
-    _c.name.text = profile.name;
-    _c.email.text = profile.email ?? '';
-    _c.bio.text = profile.bio ?? '';
-    _c.experience.text = profile.experienceYears > 0
-        ? '${profile.experienceYears}'
-        : '';
-    _c.institute.text = profile.contact.institute ?? '';
-    _c.addressLine.text = profile.contact.addressLine ?? '';
-    _c.landmark.text = profile.contact.landmark ?? '';
-    _c.city.text = profile.contact.city ?? '';
-    _c.state.text = profile.contact.state ?? '';
-    _c.pincode.text = profile.contact.pincode ?? '';
-    _c.locality.text = profile.contact.serviceLocality ?? '';
-    _gender = profile.gender;
-    _dob = profile.dob;
-    _radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(1, 30);
-    _qualification = profile.contact.qualification;
-    _clientBand = profile.contact.clientsTrainedBand;
+    _form.prefill(profile);
   }
 
   Future<void> _pickDob() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _dob ?? DateTime(now.year - 28),
+      initialDate: _form.dob ?? DateTime(now.year - 28),
       firstDate: DateTime(now.year - 80),
       lastDate: DateTime(now.year - 16),
     );
-    if (picked != null) setState(() => _dob = picked);
+    if (picked != null) setState(() => _form.dob = picked);
   }
 
   Future<void> _uploadPhoto(String path) async {
@@ -104,71 +86,22 @@ class _State extends ConsumerState<EditProfileScreen> {
     });
   }
 
-  /// Blank clears a field, so every optional string goes as typed and the API
-  /// turns a trimmed-to-nothing value into null. `pincode` is the exception:
-  /// the DTO's six-digit rule rejects an empty string.
-  Map<String, dynamic> _changes() {
-    final pin = _c.pincode.text.trim();
-    final email = _c.email.text.trim();
-    return {
-      'name': _c.name.text.trim(),
-      'bio': _c.bio.text.trim(),
-      'experienceYears': int.parse(_c.experience.text.trim()),
-      'addressLine': _c.addressLine.text.trim(),
-      'landmark': _c.landmark.text.trim(),
-      'city': _c.city.text.trim(),
-      'state': _c.state.text.trim(),
-      if (pin.isNotEmpty) 'pincode': pin,
-      if (email.isNotEmpty) 'email': email,
-      'institute': _c.institute.text.trim(),
-      'serviceLocality': _c.locality.text.trim(),
-      'travelRadiusKm': _radius.round(),
-      'gender': ?_gender,
-      'qualification': ?_qualification,
-      'clientsTrainedBand': ?_clientBand,
-      if (_dob != null) 'dob': formatDdMmYyyy(_dob!),
-    };
-  }
-
-  bool _validate() {
-    _errors.clear();
-    if (_c.name.text.trim().length < 2) {
-      _errors['name'] = 'Enter your full name';
-    }
-    final email = _c.email.text.trim();
-    if (email.isNotEmpty && !email.contains('@')) {
-      _errors['email'] = 'Enter a valid email address';
-    }
-    final years = int.tryParse(_c.experience.text.trim());
-    if (years == null || years < 0 || years > 60) {
-      _errors['experience'] = 'Enter years of experience';
-    }
-    if (_c.addressLine.text.trim().isEmpty) {
-      _errors['addressLine'] = 'Enter your address';
-    }
-    if (_c.city.text.trim().length < 2) _errors['city'] = 'Enter your city';
-    if (_c.state.text.trim().length < 2) _errors['state'] = 'Enter your state';
-    final pin = _c.pincode.text.trim();
-    if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
-      _errors['pincode'] = 'PIN code must be 6 digits';
-    }
-    if (_c.locality.text.trim().isEmpty) {
-      _errors['locality'] = 'Enter the area you serve';
-    }
-    setState(() {});
-    return _errors.isEmpty;
+  /// The trainer's own login number — shown in the form, and the one number
+  /// the emergency contact may not be.
+  String get _mobile {
+    final auth = ref.read(authControllerProvider);
+    return auth is AuthSignedIn ? (auth.session?.mobile ?? '') : '';
   }
 
   Future<void> _save() async {
-    if (!_validate()) return;
+    final ok = _form.validate(ownMobile: _mobile);
+    setState(() => _status = ok ? '' : 'Check the highlighted fields');
+    if (!ok) return;
 
-    setState(() {
-      _busy = true;
-      _status = '';
-    });
+    setState(() => _busy = true);
     final result = await ref
         .read(profileControllerProvider.notifier)
-        .save(_changes());
+        .save(_form.toBody());
     if (!mounted) return;
     setState(() => _busy = false);
 
@@ -186,10 +119,8 @@ class _State extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
+    final profile = ref.watch(profileControllerProvider).value;
     _prefill();
-    final auth = ref.watch(authControllerProvider);
-    final mobile = auth is AuthSignedIn ? auth.session?.mobile : null;
 
     return WizardScaffold(
       stepLabel: 'MY ACCOUNT',
@@ -202,39 +133,60 @@ class _State extends ConsumerState<EditProfileScreen> {
       onBack: context.canPop() ? context.pop : null,
       children: [
         const WizardSectionLabel('PROFILE PHOTO'),
-        PhotoPickerRow(file: _photo, busy: _busy, onPicked: _uploadPhoto),
+        PhotoPickerRow(
+          file: _photo,
+          busy: _busy,
+          onPicked: _uploadPhoto,
+          rules: profile?.onboarding.uploads ?? const UploadRules(),
+        ),
         ...basicFields(
-          c: _c,
-          errors: _errors,
-          mobile: mobile ?? '',
-          gender: _gender,
-          dobText: _dob == null ? '' : formatDdMmYyyy(_dob!),
+          c: _form.c,
+          errors: _form.errors,
+          mobile: _mobile,
+          gender: _form.gender,
+          dobText: _form.dob == null ? '' : formatDdMmYyyy(_form.dob!),
           onPickDob: _pickDob,
-          onGenderChanged: (v) => setState(() => _gender = v),
+          onGenderChanged: (v) => setState(() => _form.gender = v),
           onBioChanged: () => setState(() {}),
         ),
         ...professionalFields(
-          c: _c,
-          errors: _errors,
-          qualification: _qualification,
-          clientBand: _clientBand,
-          onQualification: (v) => setState(() => _qualification = v),
-          onClientBand: (v) => setState(() => _clientBand = v),
+          c: _form.c,
+          errors: _form.errors,
+          qualification: _form.qualification,
+          clientBand: _form.clientBand,
+          onQualification: (v) => setState(() => _form.qualification = v),
+          onClientBand: (v) => setState(() => _form.clientBand = v),
         ),
         ...locationFields(
-          c: _c,
-          errors: _errors,
-          radius: _radius,
-          onRadius: (v) => setState(() => _radius = v),
+          c: _form.c,
+          errors: _form.errors,
+          radius: _form.radius,
+          onRadius: (v) => setState(() => _form.radius = v),
+        ),
+        // Same two groups page 13 asks, from the same function — written
+        // twice, the two screens drift (the 27-11-2026 lesson).
+        ...personalExtrasFields(
+          current: _form.c.current,
+          sameAddress: _form.sameAddress,
+          onSameChanged: (v) => setState(() => _form.setSameAddress(v)),
+          iceName: _form.c.iceName,
+          iceMobile: _form.c.iceMobile,
+          iceRelation: _form.iceRelation,
+          onRelationChanged: (v) => setState(() {
+            _form.iceRelation = v;
+            _form.errors.remove('emergencyContactRelation');
+          }),
+          errors: _form.errors,
         ),
         const SizedBox(height: 8),
         HFPrimaryButton(label: 'SAVE CHANGES', busy: _busy, onPressed: _save),
-        SizedBox(
-          height: 22,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 22),
           child: Center(
             child: Text(
               _status,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: HFColors.primary),
             ),
           ),
         ),

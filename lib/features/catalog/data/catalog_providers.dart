@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../../auth/data/auth_providers.dart';
-import '../domain/catalog_service.dart';
 import '../domain/service_category.dart';
 
 /// The live `ServiceCategory` master behind page 15's specialty tiles
@@ -12,11 +11,12 @@ import '../domain/service_category.dart';
 /// `GET /categories` is public and already returns only active rows in
 /// `sortOrder`, so there is no trainer-specific route to add — the website
 /// and the customer app read the same list.
+///
+/// **Categories only** since 01-12-2026 (client): page 15 no longer asks which
+/// services a trainer delivers, so `GET /services`, `CatalogService` and the
+/// whole `offerings/` feature went with the picker. Admin owns that list now.
 abstract class CatalogRepository {
   Future<ApiResult<List<ServiceCategory>>> categories();
-
-  /// The services inside one category — page 15's second half.
-  Future<ApiResult<List<CatalogService>>> services(String categoryId);
 }
 
 class ApiCatalogRepository implements CatalogRepository {
@@ -31,17 +31,6 @@ class ApiCatalogRepository implements CatalogRepository {
         skipAuth: true,
         parse: (data) => (data as List<dynamic>)
             .map((e) => ServiceCategory.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
-
-  @override
-  Future<ApiResult<List<CatalogService>>> services(String categoryId) =>
-      _api.get<List<CatalogService>>(
-        '/services',
-        query: {'categoryId': categoryId},
-        skipAuth: true,
-        parse: (data) => (data as List<dynamic>)
-            .map((e) => CatalogService.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
 }
@@ -63,16 +52,6 @@ final serviceCategoriesProvider = FutureProvider<List<ServiceCategory>>((
   };
 });
 
-/// The services inside one chosen category, cached per category id.
-///
-/// A family rather than one read of the whole catalogue: toggling a category
-/// off and back on costs nothing, and the app never pulls services for
-/// categories the trainer did not tick.
-final categoryServicesProvider =
-    FutureProvider.family<List<CatalogService>, String>((ref, categoryId) async {
-  final result = await ref.watch(catalogRepositoryProvider).services(categoryId);
-  return switch (result) {
-    ApiSuccess(:final data) => data,
-    ApiFailure(:final message) => throw Exception(message),
-  };
-});
+// `categoryServicesProvider` was deleted on 01-12-2026 with page 15's service
+// picker (client). Nothing in the app reads `GET /services` any more — the
+// trainer picks categories, and admin decides the services inside them.

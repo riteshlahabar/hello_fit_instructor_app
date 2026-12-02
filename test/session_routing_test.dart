@@ -22,6 +22,7 @@ InstructorProfile profile(String stage) => InstructorProfile(
     codeOfConductAccepted: true,
     canSubmit: true,
     blockedBy: const [],
+    registered: stage != 'APPLIED',
   ),
   documents: const [],
   contact: const ProfileContact(

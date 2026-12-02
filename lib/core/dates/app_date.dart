@@ -12,13 +12,36 @@ library;
 
 String _pad(int value) => value.toString().padLeft(2, '0');
 
-/// `18-03-1994`. What a person reads and what the API is sent.
-String formatDdMmYyyy(DateTime date) =>
-    '${_pad(date.day)}-${_pad(date.month)}-${date.year.toString().padLeft(4, '0')}';
+/// The project timezone is **Asia/Kolkata** (client, 02-12-2026).
+///
+/// A fixed +05:30, because India has no daylight saving — the same constant
+/// the API uses in `common/dates/timezone.ts`.
+const Duration _istOffset = Duration(hours: 5, minutes: 30);
 
-/// `18-03-1994 14:30:05`. The same day, with the clock.
-String formatDdMmYyyyHms(DateTime at) =>
-    '${formatDdMmYyyy(at)} ${_pad(at.hour)}:${_pad(at.minute)}:${_pad(at.second)}';
+/// Moves a **UTC** value onto the IST wall clock and leaves a local one
+/// alone.
+///
+/// The distinction matters and the conversion must not be blanket. A value
+/// that came off the wire as ISO is UTC, and printing its UTC fields showed
+/// the previous day for anything after 18:30 IST — that is the bug. A value
+/// built here from `dd-mm-yyyy` or taken from a date picker is already a
+/// local calendar day, and shifting it again would move it.
+DateTime _istWallClock(DateTime value) =>
+    value.isUtc ? value.add(_istOffset) : value;
+
+/// `18-03-1994`. What a person reads and what the API is sent.
+String formatDdMmYyyy(DateTime date) {
+  final ist = _istWallClock(date);
+  return '${_pad(ist.day)}-${_pad(ist.month)}-'
+      '${ist.year.toString().padLeft(4, '0')}';
+}
+
+/// `18-03-1994 14:30:05`. The same day, with the clock, in IST.
+String formatDdMmYyyyHms(DateTime at) {
+  final ist = _istWallClock(at);
+  return '${formatDdMmYyyy(at)} '
+      '${_pad(ist.hour)}:${_pad(ist.minute)}:${_pad(ist.second)}';
+}
 
 /// Reads a date off the API: `dd-mm-yyyy` first, ISO as the fallback.
 ///

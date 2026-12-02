@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/dates/app_date.dart';
 import 'profile_contact.dart';
+import 'upload_rules.dart';
 
 /// One uploaded KYC or certificate file.
 @immutable
@@ -43,6 +44,8 @@ class OnboardingStatus {
     required this.codeOfConductAccepted,
     required this.canSubmit,
     required this.blockedBy,
+    this.registered = false,
+    this.uploads = const UploadRules(),
   });
 
   factory OnboardingStatus.fromJson(Map<String, dynamic> json) =>
@@ -55,6 +58,8 @@ class OnboardingStatus {
         codeOfConductAccepted: json['codeOfConductAccepted'] as bool? ?? false,
         canSubmit: json['canSubmit'] as bool? ?? false,
         blockedBy: _strings(json['blockedBy']),
+        registered: json['registered'] as bool? ?? false,
+        uploads: UploadRules.fromJson(json),
       );
 
   final String stage;
@@ -65,6 +70,15 @@ class OnboardingStatus {
   final bool codeOfConductAccepted;
   final bool canSubmit;
   final List<String> blockedBy;
+
+  /// Whether registration itself is finished — the whole wizard through the
+  /// document upload, not the OTP (client, 02-12-2026). Until it is true the
+  /// person is a half-finished applicant, so sign-in resumes the wizard
+  /// instead of opening the shell. The API stamps it on `POST submit`.
+  final bool registered;
+
+  /// The upload limits pages 12 and 16 obey, straight off the policy.
+  final UploadRules uploads;
 
   /// `canSubmit` stays false until the code of conduct is accepted — but
   /// accepting it is the first half of pressing Submit, so gating the button

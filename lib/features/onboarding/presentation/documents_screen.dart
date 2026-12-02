@@ -7,6 +7,9 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
+import '../../profile/domain/upload_rules.dart';
+import 'widgets/certification_rows.dart';
 import 'widgets/document_row.dart';
 import 'widgets/wizard_scaffold.dart';
 
@@ -15,6 +18,11 @@ import 'widgets/wizard_scaffold.dart';
 /// The rows are the API's own `onboarding.requiredDocuments`, not a list
 /// hard-coded here: the policy lives in `settings.defaults.ts`. No profile
 /// photo row (client, 26-11-2026) — page 12 already takes it.
+///
+/// **Certifications take more than one file** (client, 01-12-2026), so that
+/// row is a [CertificationRows] list. Which types behave that way is also the
+/// API's call — `onboarding.multiUploadDocuments` — because the upload route
+/// appends for exactly those and replaces for the rest.
 class DocumentsScreen extends ConsumerStatefulWidget {
   const DocumentsScreen({super.key, this.inWizard = true});
 
@@ -75,7 +83,11 @@ class _State extends ConsumerState<DocumentsScreen> {
   Widget build(BuildContext context) {
     final profile = ref.watch(profileControllerProvider).value;
     final required = profile?.onboarding.requiredDocuments ?? const <String>[];
-    final held = {for (final d in profile?.documents ?? const []) d.docType: d};
+    final documents = profile?.documents ?? const <InstructorDocument>[];
+    final uploads = profile?.onboarding.uploads ?? const UploadRules();
+    // Single types fold to one row each; a multi-upload type is filtered out
+    // of the whole list instead, because every one of its documents shows.
+    final held = {for (final d in documents) d.docType: d};
 
     return WizardScaffold(
       stepLabel: widget.inWizard ? 'STEP 5 OF 6' : 'MY ACCOUNT',
@@ -90,15 +102,27 @@ class _State extends ConsumerState<DocumentsScreen> {
       children: [
         const WizardSectionLabel('REQUIRED DOCUMENTS'),
         for (final docType in required)
-          DocumentRow(
-            label: _labels[docType] ?? docType,
-            document: held[docType],
-            busy: _busyType == docType,
-            onUpload: () => _upload(docType),
-            onDelete: held[docType] == null
-                ? null
-                : () => _delete(held[docType]!.id),
-          ),
+          if (uploads.takesMany(docType))
+            CertificationRows(
+              label: _labels[docType] ?? docType,
+              documents: documents
+                  .where((d) => d.docType == docType)
+                  .toList(growable: false),
+              maxCount: uploads.maxDocumentsPerType,
+              busy: _busyType == docType,
+              onAdd: () => _upload(docType),
+              onDelete: _delete,
+            )
+          else
+            DocumentRow(
+              label: _labels[docType] ?? docType,
+              document: held[docType],
+              busy: _busyType == docType,
+              onUpload: () => _upload(docType),
+              onDelete: held[docType] == null
+                  ? null
+                  : () => _delete(held[docType]!.id),
+            ),
         const SizedBox(height: 16),
         HFPrimaryButton(
           label: widget.inWizard ? 'SAVE & CONTINUE' : 'DONE',
