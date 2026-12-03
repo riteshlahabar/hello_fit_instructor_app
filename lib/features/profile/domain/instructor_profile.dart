@@ -113,6 +113,7 @@ class InstructorProfile {
     this.gender,
     this.dob,
     this.travelRadiusKm,
+    this.experienceOption,
   });
 
   factory InstructorProfile.fromJson(
@@ -133,6 +134,7 @@ class InstructorProfile {
     gender: json['gender'] as String?,
     dob: parseApiDate(json['dob']),
     travelRadiusKm: (json['travelRadiusKm'] as num?)?.toInt(),
+    experienceOption: json['experienceOption'] as String?,
   );
 
   final String name;
@@ -154,6 +156,15 @@ class InstructorProfile {
   final DateTime? dob;
   final int? travelRadiusKm;
 
+  /// Which of the four page-16 experience options the trainer picked (client,
+  /// 02-12-2026). Null until they do — and null on every trainer who
+  /// registered before that date, so resume sends them back to page 16.
+  ///
+  /// A key, never shown to a person: the label lives in the API's
+  /// `settings.experience` list, and what the pick is worth is the admin's
+  /// business at verification -> `state/pricing-rules.md`.
+  final String? experienceOption;
+
   InstructorProfile withDocuments(List<InstructorDocument> docs) =>
       InstructorProfile(
         name: name,
@@ -168,6 +179,7 @@ class InstructorProfile {
         gender: gender,
         dob: dob,
         travelRadiusKm: travelRadiusKm,
+        experienceOption: experienceOption,
       );
 }
 

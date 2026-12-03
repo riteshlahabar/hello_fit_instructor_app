@@ -21,6 +21,7 @@ class FakeProfileRepository implements ProfileRepository {
     languages: const ['English'],
     specialisations: const ['Yoga'],
     travelRadiusKm: 12,
+    experienceOption: 'PT_2Y_PLUS',
     gender: 'MALE',
     dob: DateTime(1994, 3, 2),
     onboarding: OnboardingStatus(

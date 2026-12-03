@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/data/auth_providers.dart';
-import '../features/auth/presentation/mobile_screen.dart';
+import '../features/auth/domain/auth_attempt.dart';
+import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/otp_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
 import '../features/bookings/presentation/accept_request_screen.dart';
 import '../features/bookings/presentation/booking_detail_screen.dart';
 import '../features/bookings/presentation/reject_request_screen.dart';
@@ -36,7 +38,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authControllerProvider);
       final location = state.matchedLocation;
       final isSplash = location == '/splash';
-      final isAuthRoute = location.startsWith('/login') || location == '/intro';
+      // Both doors count: a signed-out person may sit on either of them, and
+      // the Register link must not bounce back to '/intro'.
+      final isAuthRoute =
+          location.startsWith('/login') ||
+          location == '/register' ||
+          location == '/intro';
 
       // A fresh sign-in carries the screen it belongs on — the wizard for an
       // unfinished application, the shell for a submitted one. Sending every
@@ -62,14 +69,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const IntroScreen(),
       ),
       GoRoute(
-        path: '/login/mobile',
-        name: 'login-mobile',
-        builder: (context, state) => const MobileScreen(),
+        path: '/login',
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        name: 'register',
+        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         path: '/login/otp',
         name: 'login-otp',
-        builder: (context, state) => OtpScreen(mobile: state.extra as String),
+        builder: (context, state) =>
+            OtpScreen(attempt: state.extra as AuthAttempt),
       ),
       GoRoute(
         path: '/onboarding/profile',

@@ -9,8 +9,10 @@ import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/instructor_profile.dart';
 import '../../profile/domain/upload_rules.dart';
-import 'widgets/certification_rows.dart';
-import 'widgets/document_row.dart';
+import '../data/experience_options_providers.dart';
+import '../domain/experience_option.dart';
+import 'widgets/document_list.dart';
+import 'widgets/experience_section.dart';
 import 'widgets/wizard_scaffold.dart';
 
 /// Page 16 — Certifications & Documents. Step 5 of 6.
@@ -23,6 +25,11 @@ import 'widgets/wizard_scaffold.dart';
 /// row is a [CertificationRows] list. Which types behave that way is also the
 /// API's call — `onboarding.multiUploadDocuments` — because the upload route
 /// appends for exactly those and replaces for the rest.
+///
+/// **The experience radio sits above the rows** (client, 02-12-2026) and is
+/// what decides them: one of four options, each naming the certificates it
+/// makes compulsory. Saved on tap, because `requiredDocuments` widens only
+/// once the server knows the pick — see [ExperienceRadio].
 class DocumentsScreen extends ConsumerStatefulWidget {
   const DocumentsScreen({super.key, this.inWizard = true});
 
@@ -36,16 +43,46 @@ class DocumentsScreen extends ConsumerStatefulWidget {
 class _State extends ConsumerState<DocumentsScreen> {
   String _status = '';
   String? _busyType;
+  bool _savingExperience = false;
+  String _experienceError = '';
 
-  static const _labels = {
-    'ID_PROOF': 'Identity proof',
-    'ADDRESS_PROOF': 'Address proof',
-    'PAN': 'PAN card',
-    'BANK_DETAILS': 'Bank details',
-    'YOGA_CERTIFICATION': 'Certification',
-    'POLICE_VERIFICATION': 'Police verification',
-    'OTHER': 'Other document',
-  };
+  /// The pick is compulsory — the API says so too (`missingProfileFields`
+  /// carries `experience`, so `POST submit` refuses without it). Stopping here
+  /// is kinder than letting the applicant fill two more pages first.
+  void _continue() {
+    if (!widget.inWizard) {
+      context.pop();
+      return;
+    }
+    if (ref.read(profileControllerProvider).value?.experienceOption == null) {
+      setState(
+        () => _experienceError =
+            'Choose your experience — it decides which certificates you '
+            'must upload.',
+      );
+      return;
+    }
+    context.push('/onboarding/service-area');
+  }
+
+  /// Saves the pick, then lets the controller's own state update redraw the
+  /// rows: the PATCH answers with the decorated profile, so the widened
+  /// `requiredDocuments` arrives with the write and costs no second call.
+  Future<void> _pickExperience(ExperienceOption option) async {
+    setState(() {
+      _savingExperience = true;
+      _status = '';
+      _experienceError = '';
+    });
+    final result = await ref
+        .read(profileControllerProvider.notifier)
+        .save({'experienceOption': option.key});
+    if (!mounted) return;
+    setState(() {
+      _savingExperience = false;
+      if (result case ApiFailure(:final message)) _status = message;
+    });
+  }
 
   Future<void> _upload(String docType) async {
     final picked = await ImagePicker().pickImage(
@@ -85,9 +122,6 @@ class _State extends ConsumerState<DocumentsScreen> {
     final required = profile?.onboarding.requiredDocuments ?? const <String>[];
     final documents = profile?.documents ?? const <InstructorDocument>[];
     final uploads = profile?.onboarding.uploads ?? const UploadRules();
-    // Single types fold to one row each; a multi-upload type is filtered out
-    // of the whole list instead, because every one of its documents shows.
-    final held = {for (final d in documents) d.docType: d};
 
     return WizardScaffold(
       stepLabel: widget.inWizard ? 'STEP 5 OF 6' : 'MY ACCOUNT',
@@ -98,43 +132,43 @@ class _State extends ConsumerState<DocumentsScreen> {
           'Upload the documents we need to verify you before your profile '
           'goes live.',
       onBack: context.canPop() ? context.pop : null,
-      onRefresh: () => ref.refresh(profileControllerProvider.future),
+      // Both: the profile carries the pick and the rows, the options list is
+      // the setting behind the radio and can change without a release.
+      onRefresh: () async {
+        ref.invalidate(experienceOptionsProvider);
+        await ref.read(profileControllerProvider.notifier).refresh();
+      },
       children: [
-        const WizardSectionLabel('REQUIRED DOCUMENTS'),
-        for (final docType in required)
-          if (uploads.takesMany(docType))
-            CertificationRows(
-              label: _labels[docType] ?? docType,
-              documents: documents
-                  .where((d) => d.docType == docType)
-                  .toList(growable: false),
-              maxCount: uploads.maxDocumentsPerType,
-              busy: _busyType == docType,
-              onAdd: () => _upload(docType),
-              onDelete: _delete,
-            )
-          else
-            DocumentRow(
-              label: _labels[docType] ?? docType,
-              document: held[docType],
-              busy: _busyType == docType,
-              onUpload: () => _upload(docType),
-              onDelete: held[docType] == null
-                  ? null
-                  : () => _delete(held[docType]!.id),
-            ),
+        ExperienceSection(
+          selectedKey: profile?.experienceOption,
+          busy: _savingExperience,
+          error: _experienceError,
+          onPick: _pickExperience,
+        ),
+        const SizedBox(height: 6),
+        DocumentList(
+          required: required,
+          documents: documents,
+          uploads: uploads,
+          hasExperiencePick: profile?.experienceOption != null,
+          busyType: _busyType,
+          onUpload: _upload,
+          onDelete: _delete,
+        ),
         const SizedBox(height: 16),
         HFPrimaryButton(
           label: widget.inWizard ? 'SAVE & CONTINUE' : 'DONE',
-          onPressed: () => widget.inWizard
-              ? context.push('/onboarding/service-area')
-              : context.pop(),
+          busy: _savingExperience,
+          onPressed: _continue,
         ),
-        SizedBox(
-          height: 22,
+        ConstrainedBox(
+          // A minimum, not a fixed height: a refusal from the API can run to
+          // more than one line and 22px clipped all but the first.
+          constraints: const BoxConstraints(minHeight: 22),
           child: Center(
             child: Text(
               _status,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10, color: HFColors.primary),
             ),
           ),

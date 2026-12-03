@@ -54,9 +54,17 @@ bool _professionalDone(InstructorProfile p) =>
 /// Page 15 — at least one speciality.
 bool _specialisationDone(InstructorProfile p) => p.specialisations.isNotEmpty;
 
-/// Page 16 — every document the API says is required is uploaded.
+/// Page 16 — the experience option is picked and every document the API says
+/// is required is uploaded.
+///
+/// The pick joined the gate on 02-12-2026 (client), and this is how a trainer
+/// who registered before that date is asked for it: their column is NULL,
+/// nothing was backfilled, and `POST submit` now refuses without it — so
+/// resume is what brings them back to the one screen that can fill it. The
+/// pick is also what widens `missingDocuments` with the certificates, so it
+/// has to be judged first.
 bool _documentsDone(InstructorProfile p) =>
-    p.onboarding.missingDocuments.isEmpty;
+    p.experienceOption != null && p.onboarding.missingDocuments.isEmpty;
 
 /// Page 18 — base locality and travel radius.
 bool _serviceAreaDone(InstructorProfile p) =>

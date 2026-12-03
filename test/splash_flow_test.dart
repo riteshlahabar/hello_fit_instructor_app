@@ -6,6 +6,7 @@ import 'package:trainer_app/core/network/api_result.dart';
 import 'package:trainer_app/core/theme/app_theme.dart';
 import 'package:trainer_app/features/auth/data/auth_providers.dart';
 import 'package:trainer_app/features/auth/domain/app_session.dart';
+import 'package:trainer_app/features/auth/domain/auth_attempt.dart';
 import 'package:trainer_app/features/auth/domain/auth_repository.dart';
 import 'package:trainer_app/features/profile/data/profile_providers.dart';
 
@@ -25,13 +26,17 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<ApiResult<OtpChallenge>> sendOtp(String mobile) async =>
-      const ApiSuccess(OtpChallenge(sent: true));
+  Future<ApiResult<OtpChallenge>> sendOtp(
+    String mobile, {
+    AuthIntent? intent,
+  }) async => const ApiSuccess(OtpChallenge(sent: true));
 
   @override
   Future<ApiResult<AppSession>> verifyOtp({
     required String mobile,
     required String code,
+    AuthIntent? intent,
+    RegistrationInput? registration,
   }) async => const ApiFailure(code: 'OTP_INVALID', message: 'nope');
 
   @override

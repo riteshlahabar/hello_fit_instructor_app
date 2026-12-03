@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/storage/token_store.dart';
 import '../domain/app_session.dart';
+import '../domain/auth_attempt.dart';
 import '../domain/auth_repository.dart';
 import 'api_auth_repository.dart';
 
@@ -71,8 +72,10 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<ApiResult<OtpChallenge>> sendOtp(String mobile) =>
-      _repo.sendOtp(mobile);
+  Future<ApiResult<OtpChallenge>> sendOtp(
+    String mobile, {
+    AuthIntent? intent,
+  }) => _repo.sendOtp(mobile, intent: intent);
 
   /// Checks the code and stores the tokens. Deliberately does **not** sign in:
   /// flipping the state redirects the router off the OTP screen, so the caller
@@ -85,7 +88,14 @@ class AuthController extends Notifier<AuthState> {
   Future<ApiResult<AppSession>> verifyOtp({
     required String mobile,
     required String code,
-  }) => _repo.verifyOtp(mobile: mobile, code: code);
+    AuthIntent? intent,
+    RegistrationInput? registration,
+  }) => _repo.verifyOtp(
+    mobile: mobile,
+    code: code,
+    intent: intent,
+    registration: registration,
+  );
 
   /// Signs in, naming the screen the router must land on.
   void completeSignIn(AppSession session, {required String landingRoute}) =>

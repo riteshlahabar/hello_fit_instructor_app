@@ -11,13 +11,18 @@ import '../../../core/widgets/hf_otp_boxes.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/auth_providers.dart';
 import '../domain/app_session.dart';
+import '../domain/auth_attempt.dart';
 import 'widgets/auth_scaffold.dart';
+import 'widgets/otp_pieces.dart';
 
 /// Page 08 — OTP Verification. `POST /auth/otp/verify`, six digits.
 class OtpScreen extends ConsumerStatefulWidget {
-  const OtpScreen({super.key, required this.mobile});
+  const OtpScreen({super.key, required this.attempt});
 
-  final String mobile;
+  /// Which door sent this code, and what Register typed while it was in
+  /// flight. Page 08 is shared by Login and Register, so it must resend and
+  /// verify with the same intent — the API refuses a mismatch.
+  final AuthAttempt attempt;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -58,7 +63,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     setState(() => _status = '');
     final result = await ref
         .read(authControllerProvider.notifier)
-        .sendOtp(widget.mobile);
+        .sendOtp(widget.attempt.mobile, intent: widget.attempt.intent);
     if (!mounted) return;
     _startTimer();
     if (result case ApiFailure(:final message)) {
@@ -78,7 +83,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     });
     final result = await ref
         .read(authControllerProvider.notifier)
-        .verifyOtp(mobile: widget.mobile, code: _code);
+        .verifyOtp(
+          mobile: widget.attempt.mobile,
+          code: _code,
+          intent: widget.attempt.intent,
+          registration: widget.attempt.registration,
+        );
     if (!mounted) return;
 
     switch (result) {
@@ -114,11 +124,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     auth.completeSignIn(session, landingRoute: route);
   }
 
-  String get _masked {
-    final m = widget.mobile;
-    return m.length == 10 ? '+91 ••••••${m.substring(6)}' : '+91 $m';
-  }
-
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
@@ -130,28 +135,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       sub: 'Enter the 6-digit verification code we sent to your mobile number.',
       onBack: context.canPop() ? context.pop : null,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: HFColors.soft,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Text.rich(
-            TextSpan(
-              text: 'OTP sent to ',
-              children: [
-                TextSpan(
-                  text: _masked,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: HFColors.ink,
-                  ),
-                ),
-              ],
-            ),
-            style: const TextStyle(fontSize: 11, color: Color(0xFF75695E)),
-          ),
-        ),
+        OtpSentBanner(mobile: widget.attempt.mobile),
         const SizedBox(height: 26),
         const Text(
           'Enter Verification Code *',
@@ -163,28 +147,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           onCompleted: (_) => _verify(),
         ),
         const SizedBox(height: 15),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              "Didn't receive the code?",
-              style: TextStyle(fontSize: 10, color: Color(0xFF75695E)),
-            ),
-            GestureDetector(
-              onTap: _seconds > 0 ? null : _resend,
-              child: Text(
-                _seconds > 0 ? 'Resend in ${_seconds}s' : 'Resend OTP',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: _seconds > 0
-                      ? const Color(0xFFB7A99C)
-                      : HFColors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
+        OtpResendRow(seconds: _seconds, onResend: _resend),
         const SizedBox(height: 27),
         HFPrimaryButton(
           label: 'VERIFY & CONTINUE',

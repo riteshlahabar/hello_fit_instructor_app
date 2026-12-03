@@ -25,6 +25,9 @@ InstructorProfile profile(int upto) => InstructorProfile(
   languages: const [],
   specialisations: upto >= 4 ? const ['Yoga'] : const [],
   travelRadiusKm: upto >= 6 ? 12 : null,
+  // Page 16 since 02-12-2026 (client): the experience pick gates the step
+  // with the uploads, so a profile from before that date resumes there.
+  experienceOption: upto >= 5 ? 'PT_2Y_PLUS' : null,
   onboarding: _status(missingDocs: upto >= 5 ? const [] : const ['PHOTO']),
   documents: const [],
   contact: ProfileContact(
@@ -67,6 +70,27 @@ void main() {
           reason: '$filled step(s) filled should resume at ${expected[filled]}',
         );
       }
+    });
+
+    test('a trainer from before 02-12-2026 is brought back to page 16', () {
+      // Nothing backfilled `experienceOption`, and `POST submit` now refuses
+      // without it — so an applicant whose documents are all uploaded still
+      // owes the pick, and resume is the only route that asks for it.
+      final withoutPick = InstructorProfile(
+        name: 'Tejas Joshi',
+        gender: 'MALE',
+        dob: DateTime(1994, 3, 2),
+        experienceYears: 6,
+        languages: const [],
+        specialisations: const ['Yoga'],
+        travelRadiusKm: 12,
+        onboarding: _status(),
+        documents: const [],
+        contact: profile(6).contact,
+      );
+
+      expect(withoutPick.experienceOption, isNull);
+      expect(wizardResumeRoute(withoutPick), '/onboarding/documents');
     });
 
     test('everything but the bank page lands on the bank page', () {

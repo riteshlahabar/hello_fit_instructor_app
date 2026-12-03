@@ -37,7 +37,7 @@ class _IntroScreenState extends State<IntroScreen> {
     );
   }
 
-  void _finish() => context.go('/login/mobile');
+  void _finish() => context.go('/login');
 
   @override
   Widget build(BuildContext context) {
