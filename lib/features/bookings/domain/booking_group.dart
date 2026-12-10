@@ -67,11 +67,10 @@ class BookingGroup {
   });
 
   factory BookingGroup.fromJson(Map<String, dynamic> json) {
-    final sessions =
-        ((json['sessions'] as List<dynamic>?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(BookingGroupSession.fromJson)
-            .toList();
+    final sessions = ((json['sessions'] as List<dynamic>?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(BookingGroupSession.fromJson)
+        .toList();
 
     return BookingGroup(
       bookingId: json['bookingId'] as String? ?? '',

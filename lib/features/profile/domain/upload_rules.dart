@@ -17,22 +17,26 @@ class UploadRules {
     this.photoMimeTypes = const ['image/jpeg', 'image/png', 'image/webp'],
     this.multiUploadDocuments = const ['YOGA_CERTIFICATION'],
     this.maxDocumentsPerType = 10,
+    this.optionalDocuments = const [],
   });
 
   factory UploadRules.fromJson(Map<String, dynamic> json) {
     final photo = json['photo'] as Map<String, dynamic>?;
     return UploadRules(
       photoMaxFileSizeMb: (photo?['maxFileSizeMb'] as num?)?.toInt() ?? 10,
-      photoMimeTypes: _strings(
-        photo?['allowedMimeTypes'],
-        const ['image/jpeg', 'image/png', 'image/webp'],
-      ),
-      multiUploadDocuments: _strings(
-        json['multiUploadDocuments'],
-        const ['YOGA_CERTIFICATION'],
-      ),
-      maxDocumentsPerType:
-          (json['maxDocumentsPerType'] as num?)?.toInt() ?? 10,
+      photoMimeTypes: _strings(photo?['allowedMimeTypes'], const [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ]),
+      multiUploadDocuments: _strings(json['multiUploadDocuments'], const [
+        'YOGA_CERTIFICATION',
+      ]),
+      maxDocumentsPerType: (json['maxDocumentsPerType'] as num?)?.toInt() ?? 10,
+      optionalDocuments: [
+        for (final t in json['optionalDocuments'] as List<dynamic>? ?? const [])
+          '$t',
+      ],
     );
   }
 
@@ -40,6 +44,10 @@ class UploadRules {
   final List<String> photoMimeTypes;
   final List<String> multiUploadDocuments;
   final int maxDocumentsPerType;
+
+  /// Offered on page 16 but never compulsory — police verification
+  /// (client, 10-12-2026).
+  final List<String> optionalDocuments;
 
   bool takesMany(String docType) => multiUploadDocuments.contains(docType);
 

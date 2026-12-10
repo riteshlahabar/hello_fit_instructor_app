@@ -1,5 +1,6 @@
 import '../../../../core/dates/app_date.dart';
 import '../../../onboarding/presentation/widgets/emergency_contact_block.dart';
+import '../../../onboarding/presentation/widgets/radius_slider.dart';
 import '../../domain/instructor_profile.dart';
 import 'edit_profile_controllers.dart';
 
@@ -19,6 +20,8 @@ class EditProfileForm {
   String? clientBand;
   String? iceRelation;
   DateTime? dob;
+
+  /// Kilometres, within [RadiusSlider.minKm]-[RadiusSlider.maxKm].
   double radius = 10;
 
   /// The checkbox. Ticked, the current-address form is not shown and the API
@@ -50,7 +53,6 @@ class EditProfileForm {
     c.city.text = contact.city ?? '';
     c.state.text = contact.state ?? '';
     c.pincode.text = contact.pincode ?? '';
-    c.locality.text = contact.serviceLocality ?? '';
 
     sameAddress = contact.currentSameAsPermanent;
     // Only when it is a second address: while the box is ticked the API
@@ -64,7 +66,12 @@ class EditProfileForm {
 
     gender = profile.gender;
     dob = profile.dob;
-    radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(1, 30);
+    // Clamped to the slider's own range: a profile saved under the old 1-30
+    // slider may still hold 1-4 (03-12-2026).
+    radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(
+      RadiusSlider.minKm,
+      RadiusSlider.maxKm,
+    );
     qualification = contact.qualification;
     clientBand = contact.clientsTrainedBand;
   }
@@ -95,10 +102,6 @@ class EditProfileForm {
     final pin = c.pincode.text.trim();
     if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
       errors['pincode'] = 'PIN code must be 6 digits';
-    }
-
-    if (c.locality.text.trim().isEmpty) {
-      errors['locality'] = 'Enter the area you serve';
     }
 
     if (!sameAddress) c.current.validateInto(errors);
@@ -141,7 +144,6 @@ class EditProfileForm {
       if (iceRelation != null) 'emergencyContactRelation': iceRelation,
       if (iceMobile.isNotEmpty) 'emergencyContactMobile': iceMobile,
       'institute': c.institute.text.trim(),
-      'serviceLocality': c.locality.text.trim(),
       'travelRadiusKm': radius.round(),
       'gender': ?gender,
       'qualification': ?qualification,

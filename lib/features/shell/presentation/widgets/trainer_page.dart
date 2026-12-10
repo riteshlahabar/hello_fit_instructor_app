@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/tokens.dart';
-import '../../../../core/widgets/hf_header.dart';
 import '../../../../core/widgets/hf_refresh.dart';
+import 'page_header.dart';
 import 'shell_nav_bar.dart';
+import 'trainer_drawer.dart';
 
 /// The frame the pushed screens share — pages 31, 32, 33, 34 and 39.
 ///
@@ -25,7 +26,8 @@ class TrainerPage extends StatelessWidget {
   const TrainerPage({
     super.key,
     required this.heading,
-    required this.children,
+    this.children = const [],
+    this.body,
     this.sub,
     this.footer,
     this.onRefresh,
@@ -40,6 +42,10 @@ class TrainerPage extends StatelessWidget {
   final String? sub;
 
   final List<Widget> children;
+
+  /// A screen with its own scrollable (page 65, pushed since 10-12-2026)
+  /// goes here instead of [children].
+  final Widget? body;
 
   /// The sticky action bar pages 33 and 34 carry, above the tab bar.
   final Widget? footer;
@@ -58,6 +64,62 @@ class TrainerPage extends StatelessWidget {
       context.go('/');
     }
   }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HFColors.ivory,
+      drawer: const TrainerDrawer(popToShell: true),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            PageHeader(title: heading, onBack: () => _back(context)),
+            Expanded(
+              child:
+                  body ??
+                  TrainerPageBody(
+                    sub: sub,
+                    onRefresh: onRefresh,
+                    children: children,
+                  ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (footer case final bar?)
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
+              decoration: const BoxDecoration(
+                color: HFColors.white,
+                border: Border(top: BorderSide(color: HFColors.line)),
+              ),
+              child: bar,
+            ),
+          const ShellNavBar(popToShell: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// [TrainerPage]'s scrollable on its own — the `sub` line, then the rows,
+/// with pull-to-refresh. A screen that is also a shell tab (page 67, client,
+/// 10-12-2026) shows just this there, under the shell's own header.
+class TrainerPageBody extends StatelessWidget {
+  const TrainerPageBody({
+    super.key,
+    required this.children,
+    this.sub,
+    this.onRefresh,
+  });
+
+  final List<Widget> children;
+  final String? sub;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -81,36 +143,8 @@ class TrainerPage extends StatelessWidget {
       ],
     );
 
-    return Scaffold(
-      backgroundColor: HFColors.ivory,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            HFHeader(title: heading, onBack: () => _back(context)),
-            Expanded(
-              child: onRefresh == null
-                  ? body
-                  : HFRefresh(onRefresh: onRefresh!, child: body),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (footer case final bar?)
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
-              decoration: const BoxDecoration(
-                color: HFColors.white,
-                border: Border(top: BorderSide(color: HFColors.line)),
-              ),
-              child: bar,
-            ),
-          const ShellNavBar(popToShell: true),
-        ],
-      ),
-    );
+    return onRefresh == null
+        ? body
+        : HFRefresh(onRefresh: onRefresh!, child: body);
   }
 }

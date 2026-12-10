@@ -91,6 +91,12 @@ class _Body extends StatelessWidget {
                 onTap: () => context.push('/profile/bank'),
               ),
               ProfileMenuRow(
+                icon: Icons.event_available_rounded,
+                title: 'Availability & Locations',
+                sub: 'Working hours and service areas',
+                onTap: () => context.push('/profile/availability'),
+              ),
+              ProfileMenuRow(
                 icon: Icons.badge_outlined,
                 title: 'Certifications & Documents',
                 sub: 'Upload or replace your KYC and certificates',

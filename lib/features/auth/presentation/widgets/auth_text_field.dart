@@ -54,21 +54,30 @@ class AuthTextField extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            textCapitalization: textCapitalization,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 11),
-              hintText: hint,
-              hintStyle: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFFB2A69B),
+          // `isDense` with no vertical padding makes InputDecorator size its
+          // content to the text alone (~18px); the 46px box then stretches the
+          // render object and the text is left sitting on the top border.
+          // `textAlignVertical` cannot fix that — it centres within the
+          // decorator's own 18px, not within this box — so the decorator is
+          // centred in the box instead. Same result as `wizard_field.dart`,
+          // which gets there with padding and no fixed height.
+          child: Center(
+            child: TextField(
+              controller: controller,
+              keyboardType: keyboardType,
+              textCapitalization: textCapitalization,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 11),
+                hintText: hint,
+                hintStyle: const TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFFB2A69B),
+                ),
               ),
             ),
           ),

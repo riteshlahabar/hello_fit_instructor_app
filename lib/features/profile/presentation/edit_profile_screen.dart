@@ -10,6 +10,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../onboarding/presentation/widgets/personal_extras_section.dart';
+import '../../onboarding/presentation/widgets/service_areas_section.dart';
 import '../../onboarding/presentation/widgets/photo_picker_row.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
 import '../data/profile_providers.dart';
@@ -157,6 +158,14 @@ class _State extends ConsumerState<EditProfileScreen> {
           onQualification: (v) => setState(() => _form.qualification = v),
           onClientBand: (v) => setState(() => _form.clientBand = v),
         ),
+        // Page 18's own block, same widget as the wizard screen — the areas
+        // save as they are added, so Save Changes does not carry them.
+        const WizardSectionLabel('WHERE YOU WORK'),
+        ServiceAreasSection(
+          enabled: !_busy,
+          onStatus: (message) => setState(() => _status = message),
+        ),
+        const SizedBox(height: 14),
         ...locationFields(
           c: _form.c,
           errors: _form.errors,

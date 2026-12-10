@@ -10,7 +10,9 @@ import '../../../core/widgets/hf_refresh.dart';
 import '../../shell/presentation/shell_controller.dart';
 import '../data/dashboard_providers.dart';
 import '../domain/dashboard_summary.dart';
+import 'completion_step_route.dart';
 import 'widgets/metric_grid.dart';
+import 'widgets/profile_completion_ring.dart';
 import 'widgets/quick_actions.dart';
 import 'widgets/request_card.dart';
 import 'widgets/schedule_card.dart';
@@ -68,9 +70,29 @@ class DashboardScreen extends ConsumerWidget {
       context.pushNamed('booking-detail', pathParameters: {'id': sessionId});
     }
 
+    // The ring opens the first unfinished step. Every key the API sends has a
+    // screen since page 67 went in; an unknown one still says so rather than
+    // pushing a dead path.
+    void finishStep(String stepKey) {
+      final route = completionStepRoute(stepKey);
+      if (route == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(completionStepUnavailable)),
+        );
+        return;
+      }
+      context.push(route);
+    }
+
     return [
       _Greeting(greeting: data.greeting, name: data.trainerName),
       VerificationBanner(state: data.verification),
+      // Under the approval strip, above the tiles: it is the one row on Home a
+      // trainer waiting on verification can actually act on.
+      ProfileCompletionRing(
+        completion: data.profileCompletion,
+        onTap: finishStep,
+      ),
       HFSectionHead(
         title: 'Your overview',
         actionLabel: 'VIEW ALL',

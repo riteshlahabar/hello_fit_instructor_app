@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
-import '../../../../core/widgets/hf_header.dart';
+import '../../../shell/presentation/widgets/page_header.dart';
 import '../../../../core/widgets/hf_refresh.dart';
 import '../../../shell/presentation/widgets/shell_nav_bar.dart';
+import '../../../shell/presentation/widgets/trainer_drawer.dart';
 
 /// The frame pages 12–21 share: back button, "STEP n OF 6", a single progress
 /// bar, Anton heading and sub copy.
@@ -144,13 +145,15 @@ class WizardScaffold extends StatelessWidget {
         : HFRefresh(onRefresh: onRefresh!, child: body);
 
     return Scaffold(
+      // Only the in-app frame gets the menu; a bare wizard step has none.
+      drawer: shellChrome ? const TrainerDrawer(popToShell: true) : null,
       backgroundColor: HFColors.ivory,
       body: SafeArea(
         bottom: !shellChrome,
         child: shellChrome
             ? Column(
                 children: [
-                  HFHeader(title: _heading, onBack: onBack),
+                  PageHeader(title: _heading, onBack: onBack),
                   Expanded(child: scroller),
                 ],
               )

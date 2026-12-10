@@ -24,10 +24,8 @@ void main() {
 
   /// The nav cell, not any other text reading the same: the IndexedStack keeps
   /// all five tabs in the tree, so a bare `find.text` is ambiguous.
-  Finder navCell(String label) => find.descendant(
-    of: find.byType(HFBottomNav),
-    matching: find.text(label),
-  );
+  Finder navCell(String label) =>
+      find.descendant(of: find.byType(HFBottomNav), matching: find.text(label));
 
   final backArrow = find.byIcon(Icons.arrow_back_rounded);
 

@@ -36,6 +36,8 @@ class HFHeader extends StatelessWidget {
     this.onBack,
     this.hasUnread = true,
     this.onNotifications,
+    this.leading,
+    this.onMenu,
   });
 
   /// The screen heading, upper-cased in the display face. Null on the bare
@@ -49,6 +51,14 @@ class HFHeader extends StatelessWidget {
   final bool hasUnread;
   final VoidCallback? onNotifications;
 
+  /// Drawn after the back chevron, before the heading — the shell puts the
+  /// trainer's photo here on Home (client, 10-12-2026).
+  final Widget? leading;
+
+  /// Null hides the three-line button. The shell passes it to open its
+  /// drawer, so the menu sits beside the bell on every tab.
+  final VoidCallback? onMenu;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -60,6 +70,7 @@ class HFHeader extends StatelessWidget {
             _BackChevron(onTap: onBack!),
             const SizedBox(width: 10),
           ],
+          if (leading case final lead?) ...[lead, const SizedBox(width: 10)],
           if (title case final heading?) ...[
             Expanded(
               child: Text(
@@ -77,6 +88,10 @@ class HFHeader extends StatelessWidget {
             badge: hasUnread,
             onTap: onNotifications,
           ),
+          if (onMenu case final openMenu?) ...[
+            const SizedBox(width: 8),
+            HFIconButton(icon: Icons.menu_rounded, onTap: openMenu),
+          ],
         ],
       ),
     );

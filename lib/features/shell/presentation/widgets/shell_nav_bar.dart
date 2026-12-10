@@ -24,7 +24,7 @@ class ShellNavBar extends ConsumerWidget {
     HFNavItem(Icons.calendar_month_rounded, 'Bookings'),
     HFNavItem(Icons.people_alt_rounded, 'Clients'),
     HFNavItem(Icons.currency_rupee_rounded, 'Earnings'),
-    HFNavItem(Icons.account_circle_rounded, 'Profile'),
+    HFNavItem(Icons.event_available_rounded, 'Availability'),
   ];
 
   @override

@@ -53,7 +53,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (value.isEmpty) {
         errors[key] = 'Enter your $label';
       } else if (!RegExp(r"^[A-Za-z][A-Za-z .'-]*$").hasMatch(value)) {
-        errors[key] = '${label[0].toUpperCase()}${label.substring(1)} '
+        errors[key] =
+            '${label[0].toUpperCase()}${label.substring(1)} '
             'can only contain letters';
       }
     }

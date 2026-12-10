@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'profile_completion.dart';
+
+export 'profile_completion.dart';
+
 /// Where the trainer's profile stands in the approval gate
 /// (`InstructorService.approvedAt`, spec 6.5).
 enum VerificationState { pending, approved, rejected }
@@ -98,6 +102,7 @@ class DashboardSummary {
     required this.metrics,
     required this.schedule,
     required this.requests,
+    this.profileCompletion,
   });
 
   final String greeting;
@@ -106,4 +111,9 @@ class DashboardSummary {
   final List<OverviewMetric> metrics;
   final List<ScheduleEntry> schedule;
   final List<BookingRequestPreview> requests;
+
+  /// The ring's numbers. **Nullable, and null is not zero**: an API build that
+  /// predates the block, or a profile row that vanished, means "do not report
+  /// completion" — the card is left out rather than drawn at 0%.
+  final ProfileCompletion? profileCompletion;
 }

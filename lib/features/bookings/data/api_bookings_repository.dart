@@ -13,10 +13,11 @@ class ApiBookingsRepository implements BookingsRepository {
 
   /// One entry per booking since 27-11-2026 — the API folds the sessions.
   static List<BookingGroup> _rows(dynamic data) => switch (data) {
-    final List<dynamic> list => list
-        .whereType<Map<String, dynamic>>()
-        .map(BookingGroup.fromJson)
-        .toList(),
+    final List<dynamic> list =>
+      list
+          .whereType<Map<String, dynamic>>()
+          .map(BookingGroup.fromJson)
+          .toList(),
     _ => const [],
   };
 

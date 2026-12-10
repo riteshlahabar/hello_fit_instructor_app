@@ -20,7 +20,6 @@ class EditProfileControllers {
   final city = TextEditingController();
   final state = TextEditingController();
   final pincode = TextEditingController();
-  final locality = TextEditingController();
   final iceName = TextEditingController();
   final iceMobile = TextEditingController();
 
@@ -37,7 +36,6 @@ class EditProfileControllers {
     city,
     state,
     pincode,
-    locality,
     iceName,
     iceMobile,
   ];
@@ -50,9 +48,4 @@ class EditProfileControllers {
   }
 }
 
-const genderLabels = {
-  'FEMALE': 'Female',
-  'MALE': 'Male',
-  'OTHER': 'Non-binary',
-  'UNDISCLOSED': 'Prefer not to say',
-};
+const genderLabels = {'MALE': 'Male', 'FEMALE': 'Female'};

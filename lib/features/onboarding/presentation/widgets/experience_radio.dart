@@ -6,10 +6,10 @@ import '../../data/experience_options_providers.dart';
 import '../../domain/document_labels.dart';
 import '../../domain/experience_option.dart';
 
-/// Page 16's experience radio (client, 02-12-2026) — **one** compulsory
+/// Page 14's experience radio (moved there 03-12-2026) (client, 02-12-2026) — **one** compulsory
 /// choice, not two fields.
 ///
-/// The pick decides which certificates become mandatory below it, which is why
+/// The pick decides which certificates page 16 asks for, which is why
 /// it is saved the moment it is tapped rather than on SAVE & CONTINUE: the
 /// upload rows are the server's own `onboarding.requiredDocuments`, and that
 /// list only widens once the server knows the option.
@@ -158,7 +158,11 @@ class _Note extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 11, height: 1.4, color: HFColors.primary),
+      style: const TextStyle(
+        fontSize: 11,
+        height: 1.4,
+        color: HFColors.primary,
+      ),
     ),
   );
 }

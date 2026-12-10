@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,15 +6,24 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../data/service_location_providers.dart';
 import 'widgets/radius_slider.dart';
+import 'widgets/service_areas_section.dart';
 import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
 
-/// Page 18 — Service Areas.
+/// Page 18 — Service Areas & Training Locations.
+///
+/// One Google Places search box and a list of the areas picked from it
+/// (client, 03-12-2026). It replaced three typed boxes — Area / Locality, City
+/// and PIN code — which only ever held **one** area and made the provider type
+/// a city and a PIN that Google already knows: one tap now fills all of them,
+/// and a provider can serve as many areas as they travel to. The block itself
+/// is [ServiceAreasSection], shared with page 66.
 ///
 /// Session location went on 20-11-2026 (client): HelloFit is home-service
-/// only, every trainer travels to the customer, so the page is the base
-/// locality and the travel radius — there is nothing left to choose.
+/// only, every trainer travels to the customer, so what is left is the areas
+/// and the radius measured from the base one.
 class ServiceAreaScreen extends ConsumerStatefulWidget {
   const ServiceAreaScreen({super.key});
 
@@ -24,56 +32,45 @@ class ServiceAreaScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<ServiceAreaScreen> {
-  final _locality = TextEditingController();
-  final _city = TextEditingController();
-  final _pincode = TextEditingController();
   double _radius = 10;
-  final _errors = <String, String>{};
+  String? _areaError;
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
-
-  @override
-  void dispose() {
-    for (final c in [_locality, _city, _pincode]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
 
   void _prefill() {
     if (_loaded) return;
     final profile = ref.read(profileControllerProvider).value;
     if (profile == null) return;
     _loaded = true;
-    _locality.text = profile.contact.serviceLocality ?? '';
-    _city.text = profile.contact.city ?? '';
-    _pincode.text = profile.contact.pincode ?? '';
-    _radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(1, 30);
+    // Clamped because a profile saved under the old 1-30 slider may hold 1-4.
+    _radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(
+      RadiusSlider.minKm,
+      RadiusSlider.maxKm,
+    );
   }
 
+  /// Saves the radius and moves on. The areas are already saved — each one
+  /// went up the moment it was tapped — so this screen has one rule left to
+  /// check: that there is an area to travel from.
   Future<void> _save() async {
-    _errors.clear();
-    if (_locality.text.trim().isEmpty) {
-      _errors['locality'] = 'Enter the area you serve';
+    final areas = ref.read(serviceLocationControllerProvider).value ?? const [];
+
+    if (areas.isEmpty) {
+      setState(() {
+        _areaError = 'Add at least one service area';
+        _status = 'Check the highlighted field';
+      });
+      return;
     }
-    if (_city.text.trim().length < 2) _errors['city'] = 'Enter your city';
-    final pin = _pincode.text.trim();
-    if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
-      _errors['pincode'] = 'PIN code must be 6 digits';
-    }
-    setState(() {});
-    if (_errors.isNotEmpty) return;
 
     setState(() {
+      _areaError = null;
       _busy = true;
       _status = '';
     });
+
     final result = await ref.read(profileControllerProvider.notifier).save({
-      'serviceLocality': _locality.text.trim(),
-      'city': _city.text.trim(),
-      // Omitted when blank: the DTO's six-digit rule rejects an empty string.
-      if (pin.isNotEmpty) 'pincode': pin,
       'travelRadiusKm': _radius.round(),
     });
     if (!mounted) return;
@@ -97,47 +94,20 @@ class _State extends ConsumerState<ServiceAreaScreen> {
       progress: 5 / 6,
       title: 'Service Areas &\nTraining Locations',
       sub:
-          'Tell clients where you work. Set your base location and how far '
-          'you are willing to travel to a session.',
+          'Search for the areas you travel to and add as many as you serve. '
+          'Your first area is your base — the travel distance is measured '
+          'from it.',
       onBack: context.canPop() ? context.pop : null,
       children: [
-        const WizardSectionLabel('YOUR BASE LOCATION'),
-        WizardField(
-          label: 'AREA / LOCALITY *',
-          error: _errors['locality'],
-          child: WizardInput(
-            controller: _locality,
-            hint: 'e.g. Kothrud, Baner, Andheri',
-          ),
+        const WizardSectionLabel('WHERE YOU WORK'),
+        ServiceAreasSection(
+          error: _areaError,
+          enabled: !_busy,
+          onStatus: (message) => setState(() => _status = message),
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: WizardField(
-                label: 'CITY *',
-                error: _errors['city'],
-                child: WizardInput(controller: _city, hint: 'Enter city'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: WizardField(
-                label: 'PIN CODE',
-                error: _errors['pincode'],
-                child: WizardInput(
-                  controller: _pincode,
-                  hint: '6-digit PIN',
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                ),
-              ),
-            ),
-          ],
-        ),
+        const SizedBox(height: 14),
         WizardField(
-          label: 'MAXIMUM TRAVEL DISTANCE',
+          label: 'MAXIMUM TRAVEL DISTANCE FROM YOUR BASE AREA',
           child: RadiusSlider(
             value: _radius,
             onChanged: (v) => setState(() => _radius = v),
@@ -150,10 +120,11 @@ class _State extends ConsumerState<ServiceAreaScreen> {
           onPressed: _save,
         ),
         SizedBox(
-          height: 22,
+          height: 30,
           child: Center(
             child: Text(
               _status,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10, color: HFColors.primary),
             ),
           ),

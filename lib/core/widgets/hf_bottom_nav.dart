@@ -38,10 +38,14 @@ class HFBottomNav extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           for (var i = 0; i < items.length; i++)
-            _NavCell(
-              item: items[i],
-              active: i == currentIndex,
-              onTap: () => onTap(i),
+            // Equal shares, so a long label ("Availability", 10-12-2026) or a
+            // large system font cannot push the row past the screen edge.
+            Expanded(
+              child: _NavCell(
+                item: items[i],
+                active: i == currentIndex,
+                onTap: () => onTap(i),
+              ),
             ),
         ],
       ),
@@ -77,6 +81,9 @@ class _NavCell extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
                 height: 1.2,

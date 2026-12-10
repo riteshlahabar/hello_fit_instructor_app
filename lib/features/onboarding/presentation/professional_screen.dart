@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,11 +6,20 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../data/experience_options_providers.dart';
+import '../domain/experience_option.dart';
 import '../domain/professional_options.dart';
+import 'widgets/experience_section.dart';
 import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
 
 /// Page 14 — Professional Details. Step 3 of 6.
+///
+/// **Experience is the radio, and nothing else** (client, 03-12-2026). The
+/// years box and the qualification dropdown were deleted: the four options
+/// each say a span of experience *and* the certification that goes with it,
+/// so asking again was asking twice. The radio moved here from page 16, which
+/// is now uploads only. → `state/frontend/trainer-app.md`
 class ProfessionalScreen extends ConsumerStatefulWidget {
   const ProfessionalScreen({super.key});
 
@@ -28,21 +36,16 @@ class _State extends ConsumerState<ProfessionalScreen> {
   /// detail.
   final _bio = TextEditingController();
 
-  /// A plain number, not a band (client, 19-11-2026). The HTML drew a band
-  /// dropdown and the band floor was being stored, which lost the real
-  /// figure; `experienceYears` is an int, so now the trainer types it.
-  final _years = TextEditingController();
   String? _clientBand;
-  String? _qualification;
   final _errors = <String, String>{};
   String _status = '';
   bool _busy = false;
+  bool _savingExperience = false;
   bool _loaded = false;
 
   @override
   void dispose() {
     _institute.dispose();
-    _years.dispose();
     _bio.dispose();
     super.dispose();
   }
@@ -52,27 +55,39 @@ class _State extends ConsumerState<ProfessionalScreen> {
     final profile = ref.read(profileControllerProvider).value;
     if (profile == null) return;
     _loaded = true;
-    _years.text = profile.experienceYears > 0
-        ? '${profile.experienceYears}'
-        : '';
     _clientBand = profile.contact.clientsTrainedBand;
-    _qualification = profile.contact.qualification;
     _institute.text = profile.contact.institute ?? '';
     _bio.text = profile.bio ?? '';
   }
 
+  /// Saved the moment it is tapped, not on SAVE & CONTINUE: the pick is what
+  /// widens the server's `requiredDocuments`, and page 16 draws that list — so
+  /// it has to be stored before the applicant gets there.
+  Future<void> _pickExperience(ExperienceOption option) async {
+    setState(() {
+      _savingExperience = true;
+      _status = '';
+      _errors.remove('experience');
+    });
+    final result = await ref.read(profileControllerProvider.notifier).save({
+      'experienceOption': option.key,
+    });
+    if (!mounted) return;
+    setState(() {
+      _savingExperience = false;
+      if (result case ApiFailure(:final message)) _status = message;
+    });
+  }
+
   Future<void> _save() async {
     _errors.clear();
-    final years = int.tryParse(_years.text.trim());
-    if (_years.text.trim().isEmpty) {
-      _errors['years'] = 'Enter your years of experience';
-    } else if (years == null || years < 0 || years > 60) {
-      // 60 is the DTO's @Max; 70 here let the screen pass a body the API
-      // then rejected as "Request validation failed".
-      _errors['years'] = 'Enter a whole number of years, 0 to 60';
-    }
-    if (_qualification == null) {
-      _errors['qualification'] = 'Choose your qualification';
+    // The API refuses `POST submit` without the pick (`missingProfileFields`
+    // carries `experience`), so stopping here saves the applicant three more
+    // pages before the refusal.
+    if (ref.read(profileControllerProvider).value?.experienceOption == null) {
+      _errors['experience'] =
+          'Choose your experience — it decides which certificates you '
+          'must upload.';
     }
     // The submit gate refuses an empty bio, so catching it here saves the
     // trainer finishing the wizard and being blocked at the last step.
@@ -84,9 +99,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
 
     setState(() => _busy = true);
     final result = await ref.read(profileControllerProvider.notifier).save({
-      'experienceYears': years,
       'clientsTrainedBand': ?_clientBand,
-      'qualification': ?_qualification,
       'institute': _institute.text.trim(),
       'bio': _bio.text.trim(),
     });
@@ -103,7 +116,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
+    final profile = ref.watch(profileControllerProvider).value;
     _prefill();
 
     return WizardScaffold(
@@ -114,18 +127,20 @@ class _State extends ConsumerState<ProfessionalScreen> {
           'Tell clients about your training background so they can judge the '
           'fit before they book.',
       onBack: context.canPop() ? context.pop : null,
+      // Both: the profile carries the pick, the options list is the setting
+      // behind the radio and can fail its own read.
+      onRefresh: () async {
+        ref.invalidate(experienceOptionsProvider);
+        await ref.read(profileControllerProvider.notifier).refresh();
+      },
       children: [
-        const WizardSectionLabel('YOUR BACKGROUND'),
-        WizardField(
-          label: 'YEARS OF EXPERIENCE *',
-          error: _errors['years'],
-          child: WizardInput(
-            controller: _years,
-            hint: 'e.g. 4',
-            keyboardType: TextInputType.number,
-            maxLength: 2,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          ),
+        // No 'YOUR BACKGROUND' label above it: [ExperienceSection] draws its
+        // own starred heading, and two stacked labels read as a mistake.
+        ExperienceSection(
+          selectedKey: profile?.experienceOption,
+          busy: _savingExperience,
+          error: _errors['experience'] ?? '',
+          onPick: _pickExperience,
         ),
         WizardField(
           label: 'CLIENTS TRAINED',
@@ -134,16 +149,6 @@ class _State extends ConsumerState<ProfessionalScreen> {
             hint: 'Select a range',
             items: ProfessionalOptions.clients,
             onChanged: (v) => setState(() => _clientBand = v),
-          ),
-        ),
-        WizardField(
-          label: 'HIGHEST FITNESS / SPORTS QUALIFICATION *',
-          error: _errors['qualification'],
-          child: WizardDropdown<String>(
-            value: _qualification,
-            hint: 'Select qualification',
-            items: ProfessionalOptions.qualifications,
-            onChanged: (v) => setState(() => _qualification = v),
           ),
         ),
         WizardField(
@@ -171,14 +176,15 @@ class _State extends ConsumerState<ProfessionalScreen> {
         const SizedBox(height: 8),
         HFPrimaryButton(
           label: 'SAVE & CONTINUE',
-          busy: _busy,
+          busy: _busy || _savingExperience,
           onPressed: _save,
         ),
-        SizedBox(
-          height: 22,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 22),
           child: Center(
             child: Text(
               _status,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10, color: HFColors.primary),
             ),
           ),

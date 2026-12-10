@@ -109,15 +109,20 @@ List<Widget> professionalFields({
   ),
 ];
 
-/// "ADDRESS & SERVICE AREA" — pages 13 and 18, folded into one group because
-/// the client asked for every field editable in one place (20-11-2026).
+/// "PERMANENT ADDRESS" — page 13's address, plus page 18's travel radius,
+/// folded in because the client asked for every field editable in one place
+/// (20-11-2026).
+///
+/// The service areas themselves are no longer a field here: they are the
+/// Google search block `ServiceAreasSection`, which the screen places after
+/// this group and which saves each area as it is added (03-12-2026).
 List<Widget> locationFields({
   required EditProfileControllers c,
   required Map<String, String> errors,
   required double radius,
   required ValueChanged<double> onRadius,
 }) => [
-  const WizardSectionLabel('PERMANENT ADDRESS & SERVICE AREA'),
+  const WizardSectionLabel('PERMANENT ADDRESS'),
   WizardField(
     label: 'ADDRESS *',
     error: errors['addressLine'],
@@ -159,12 +164,7 @@ List<Widget> locationFields({
     child: WizardInput(controller: c.state, hint: 'State'),
   ),
   WizardField(
-    label: 'AREA / LOCALITY YOU SERVE *',
-    error: errors['locality'],
-    child: WizardInput(controller: c.locality, hint: 'e.g. Kothrud, Baner'),
-  ),
-  WizardField(
-    label: 'MAXIMUM TRAVEL DISTANCE',
+    label: 'MAXIMUM TRAVEL DISTANCE FROM YOUR BASE AREA',
     child: RadiusSlider(value: radius, onChanged: onRadius),
   ),
 ];

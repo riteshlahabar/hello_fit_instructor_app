@@ -60,10 +60,7 @@ class BookingSessionRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              HFStatusPill(
-                label: session.statusLabel,
-                bucket: session.bucket,
-              ),
+              HFStatusPill(label: session.statusLabel, bucket: session.bucket),
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 18,

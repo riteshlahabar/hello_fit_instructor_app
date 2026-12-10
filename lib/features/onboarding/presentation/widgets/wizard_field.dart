@@ -127,7 +127,7 @@ class WizardDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<T>(
-      initialValue: value,
+      initialValue: items.containsKey(value) ? value : null,
       isExpanded: true,
       hint: hint == null
           ? null

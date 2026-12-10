@@ -18,7 +18,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final label in ['Home', 'Clients', 'Earnings', 'Profile']) {
+    for (final label in ['Home', 'Clients', 'Earnings', 'Availability']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
     expect(find.text('Your overview'), findsOneWidget);

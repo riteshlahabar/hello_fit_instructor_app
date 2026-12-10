@@ -24,8 +24,12 @@ class CertificationRows extends StatelessWidget {
     required this.busy,
     required this.onAdd,
     required this.onDelete,
+    this.required = false,
+    this.error = false,
   });
 
+  final bool required;
+  final bool error;
   final String label;
 
   /// The documents of this type, newest first as the API lists them.
@@ -50,6 +54,8 @@ class CertificationRows extends StatelessWidget {
             busy: busy,
             onUpload: onAdd,
             onDelete: null,
+            required: required,
+            error: error,
           )
         else
           for (final (index, document) in documents.indexed)
@@ -61,6 +67,7 @@ class CertificationRows extends StatelessWidget {
               busy: false,
               onUpload: null,
               onDelete: document.verified ? null : () => onDelete(document.id),
+              required: required && index == 0,
             ),
         if (documents.isNotEmpty)
           Padding(
@@ -70,10 +77,7 @@ class CertificationRows extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${documents.length} of $maxCount uploaded',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: HFColors.muted,
-                    ),
+                    style: const TextStyle(fontSize: 10, color: HFColors.muted),
                   ),
                 ),
                 if (busy)

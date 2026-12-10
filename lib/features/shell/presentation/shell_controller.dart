@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The five tabs of the trainer shell, in the order the client's HTML `nav`
 /// lists them (page 24).
-enum TrainerTab { home, bookings, clients, earnings, profile }
+///
+/// Profile left the bar for the drawer and Availability (page 67) took its
+/// place, last (client, 10-12-2026).
+enum TrainerTab { home, bookings, clients, earnings, availability }
 
 /// The heading each tab puts in the header bar (client, 23-11-2026). It is the
 /// screen's own heading, not the tab label: the bar says `ALL BOOKINGS` where
@@ -13,7 +16,7 @@ extension TrainerTabHeading on TrainerTab {
     TrainerTab.bookings => 'All Bookings',
     TrainerTab.clients => 'My Clients',
     TrainerTab.earnings => 'Earnings',
-    TrainerTab.profile => 'Profile',
+    TrainerTab.availability => 'Availability',
   };
 }
 

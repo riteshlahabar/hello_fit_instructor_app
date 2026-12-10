@@ -45,30 +45,39 @@ bool _personalDone(InstructorProfile p) =>
     !_blank(p.contact.emergencyContactRelation) &&
     !_blank(p.contact.emergencyContactMobile);
 
-/// Page 14 — professional background.
+/// Page 14 — professional background: the experience pick and the bio, which
+/// are the screen's own two starred fields (client, 03-12-2026).
+///
+/// Exactly the fields page 14 refuses to continue without, so resume can never
+/// land an applicant on a screen they are able to leave. `clientsTrainedBand`
+/// and `institute` are optional on the screen and so are not gates; the
+/// experience pick is also what widens `missingDocuments`, so it is judged
+/// before page 16. A trainer who registered before 02-12-2026 has a NULL
+/// `experienceOption` — nothing was backfilled and `POST submit` now refuses
+/// without it — and this is what brings them back to pick one.
 bool _professionalDone(InstructorProfile p) =>
-    !_blank(p.contact.qualification) &&
-    !_blank(p.contact.clientsTrainedBand) &&
-    p.experienceYears > 0;
+    p.experienceOption != null && (p.bio ?? '').trim().length >= 20;
 
 /// Page 15 — at least one speciality.
 bool _specialisationDone(InstructorProfile p) => p.specialisations.isNotEmpty;
 
-/// Page 16 — the experience option is picked and every document the API says
-/// is required is uploaded.
+/// Page 16 — every document the API says is required is uploaded.
 ///
-/// The pick joined the gate on 02-12-2026 (client), and this is how a trainer
-/// who registered before that date is asked for it: their column is NULL,
-/// nothing was backfilled, and `POST submit` now refuses without it — so
-/// resume is what brings them back to the one screen that can fill it. The
-/// pick is also what widens `missingDocuments` with the certificates, so it
-/// has to be judged first.
+/// The experience pick is no longer judged here: it moved to page 14
+/// (client, 03-12-2026), and page 14 is checked first, so an applicant
+/// without a pick is sent there and never reaches this gate with a short
+/// `missingDocuments` list.
 bool _documentsDone(InstructorProfile p) =>
-    p.experienceOption != null && p.onboarding.missingDocuments.isEmpty;
+    p.onboarding.missingDocuments.isEmpty;
 
-/// Page 18 — base locality and travel radius.
+/// Page 18 — at least one service area, and a travel radius.
+///
+/// Counts areas rather than reading `contact.serviceLocality` (client,
+/// 03-12-2026): the page saves Google-picked areas into their own table now
+/// and never writes that column, so the old test would send every trainer
+/// back to page 18 for good.
 bool _serviceAreaDone(InstructorProfile p) =>
-    !_blank(p.contact.serviceLocality) && (p.travelRadiusKm ?? 0) > 0;
+    p.serviceAreaCount > 0 && (p.travelRadiusKm ?? 0) > 0;
 
 /// The first wizard page this applicant has not finished.
 ///

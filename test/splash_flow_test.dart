@@ -29,6 +29,7 @@ class _FakeAuthRepository implements AuthRepository {
   Future<ApiResult<OtpChallenge>> sendOtp(
     String mobile, {
     AuthIntent? intent,
+    bool resend = false,
   }) async => const ApiSuccess(OtpChallenge(sent: true));
 
   @override

@@ -1,8 +1,11 @@
-/// The two fixed dropdowns on page 14. Lists, not free text, because the
-/// admin trainer table filters and groups on them.
+/// The fixed dropdowns behind the professional fields. Lists, not free text,
+/// because the admin trainer table filters and groups on them.
 ///
-/// Years of experience is **not** here: the client made it a plain number box
-/// on 19-11-2026, so there is no band list any more.
+/// Experience is **not** here: registration asks it as the four-option radio
+/// (client, 03-12-2026) and the options are a server setting.
+/// [qualifications] is now page 66's only — the registration dropdown was
+/// deleted the same day, because the radio's label already names the
+/// certification each option requires.
 class ProfessionalOptions {
   const ProfessionalOptions._();
 

@@ -13,8 +13,10 @@ import 'wizard_scaffold.dart';
 /// since 02-12-2026 it is **per trainer**, widened by the experience option
 /// they picked above these rows.
 ///
-/// Split out of `documents_screen.dart` so the screen keeps only its two
-/// writes and stays under the 200-line budget.
+/// Every required row carries a red asterisk; `onboarding.optionalDocuments`
+/// (police verification, client 10-12-2026) follow under their own label.
+/// [invalid] is what SAVE & CONTINUE found empty; [keys] let the screen
+/// scroll to the first of them.
 class DocumentList extends StatelessWidget {
   const DocumentList({
     super.key,
@@ -25,6 +27,8 @@ class DocumentList extends StatelessWidget {
     required this.busyType,
     required this.onUpload,
     required this.onDelete,
+    this.invalid = const {},
+    this.keys = const {},
   });
 
   /// Document types this trainer owes, in the policy's order.
@@ -40,12 +44,14 @@ class DocumentList extends StatelessWidget {
   final String? busyType;
   final ValueChanged<String> onUpload;
   final ValueChanged<String> onDelete;
+  final Set<String> invalid;
+  final Map<String, GlobalKey> keys;
 
   @override
   Widget build(BuildContext context) {
-    // Single types fold to one row each; a multi-upload type is filtered out
-    // of the whole list instead, because every one of its documents shows.
-    final held = {for (final d in documents) d.docType: d};
+    final optional = uploads.optionalDocuments
+        .where((t) => !required.contains(t))
+        .toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,8 +61,8 @@ class DocumentList extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
-              'Choose your experience above and the certificates it asks for '
-              'will be added to this list.',
+              'Choose your experience on the Professional Details step and '
+              'the certificates it asks for will be added to this list.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
@@ -64,29 +70,52 @@ class DocumentList extends StatelessWidget {
               ),
             ),
           ),
-        for (final docType in required)
-          if (uploads.takesMany(docType))
-            CertificationRows(
-              label: documentLabel(docType),
-              documents: documents
-                  .where((d) => d.docType == docType)
-                  .toList(growable: false),
-              maxCount: uploads.maxDocumentsPerType,
-              busy: busyType == docType,
-              onAdd: () => onUpload(docType),
-              onDelete: onDelete,
-            )
-          else
-            DocumentRow(
-              label: documentLabel(docType),
-              document: held[docType],
-              busy: busyType == docType,
-              onUpload: () => onUpload(docType),
-              onDelete: held[docType] == null
-                  ? null
-                  : () => onDelete(held[docType]!.id),
-            ),
+        for (final docType in required) _row(docType, isRequired: true),
+        if (optional.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const WizardSectionLabel('OPTIONAL DOCUMENTS'),
+          for (final docType in optional) _row(docType, isRequired: false),
+        ],
       ],
+    );
+  }
+
+  /// Single types fold to one row each; a multi-upload type lists every one
+  /// of its documents.
+  Widget _row(String docType, {required bool isRequired}) {
+    final key = keys[docType];
+    final error = invalid.contains(docType);
+
+    if (uploads.takesMany(docType)) {
+      return CertificationRows(
+        key: key,
+        label: documentLabel(docType),
+        documents: documents
+            .where((d) => d.docType == docType)
+            .toList(growable: false),
+        maxCount: uploads.maxDocumentsPerType,
+        busy: busyType == docType,
+        onAdd: () => onUpload(docType),
+        onDelete: onDelete,
+        required: isRequired,
+        error: error,
+      );
+    }
+
+    InstructorDocument? held;
+    for (final d in documents) {
+      if (d.docType == docType) held = d;
+    }
+    return DocumentRow(
+      key: key,
+      label: documentLabel(docType),
+      document: held,
+      busy: busyType == docType,
+      onUpload: () => onUpload(docType),
+      onDelete: held == null ? null : () => onDelete(held!.id),
+      required: isRequired,
+      hint: documentHint(docType),
+      error: error,
     );
   }
 }

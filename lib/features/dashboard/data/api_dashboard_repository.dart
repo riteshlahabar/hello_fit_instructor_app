@@ -47,8 +47,39 @@ class ApiDashboardRepository implements DashboardRepository {
       metrics: _list(json['metrics'], _metric),
       schedule: _list(json['schedule'], _schedule),
       requests: _list(json['requests'], _request),
+      profileCompletion: _completion(json['profileCompletion']),
     );
   }
+
+  /// The ring's block (client, 02-12-2026). **Absent stays absent**: an older
+  /// API, or a profile the server could not read, leaves this null and the
+  /// card is simply not drawn — a 0% ring would accuse the trainer of not
+  /// having filled in anything.
+  static ProfileCompletion? _completion(dynamic raw) {
+    if (raw is! Map<String, dynamic>) return null;
+
+    final steps = _list(raw['steps'], _completionStep);
+    // Every number is the server's. `totalSteps` falls back to the length of
+    // the list rather than to the eight this app happens to know about.
+    return ProfileCompletion(
+      percent: _int(raw['percent']),
+      completedSteps: _int(raw['completedSteps']),
+      totalSteps: _int(raw['totalSteps'], or: steps.length),
+      steps: steps,
+      nextStep: raw['nextStep'] as String?,
+    );
+  }
+
+  /// `num`, not `int`: the counts are whole numbers on the server, but a JSON
+  /// decoder that hands back `75.0` must not throw the whole dashboard away.
+  static int _int(dynamic raw, {int or = 0}) => raw is num ? raw.toInt() : or;
+
+  static CompletionStep _completionStep(Map<String, dynamic> json) =>
+      CompletionStep(
+        key: json['key'] as String? ?? '',
+        label: json['label'] as String? ?? '',
+        done: json['done'] as bool? ?? false,
+      );
 
   static List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) of) =>
       switch (raw) {

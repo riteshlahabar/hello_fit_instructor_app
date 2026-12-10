@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// One of the options on page 16's experience radio, as
+/// One of the options on page 14's experience radio, as
 /// `GET /app/instructor/experience-options` returns it (client, 02-12-2026).
 ///
 /// The client gave these as four sentences, not as two fields — "0 to 2 years

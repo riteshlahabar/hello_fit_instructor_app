@@ -35,11 +35,7 @@ class BookingsScreen extends ConsumerWidget {
           ],
           // Client, 27-11-2026. Pending is orange because it is the one of
           // the three that is owed an answer.
-          tints: const [
-            HFTileTint.neutral,
-            HFTileTint.ok,
-            HFTileTint.warn,
-          ],
+          tints: const [HFTileTint.neutral, HFTileTint.ok, HFTileTint.warn],
         ),
         const SizedBox(height: 12),
         HFSearchField(

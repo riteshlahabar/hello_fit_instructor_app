@@ -82,11 +82,13 @@ class _State extends ConsumerState<BookingCloseActions> {
     }
 
     await _send(
-      () => ref.read(sessionCloseControllerProvider.notifier).cancel(
-        widget.sessionId,
-        reason: other ? _note.text.trim() : reason,
-        clientAbsent: isClientAbsent(reason),
-      ),
+      () => ref
+          .read(sessionCloseControllerProvider.notifier)
+          .cancel(
+            widget.sessionId,
+            reason: other ? _note.text.trim() : reason,
+            clientAbsent: isClientAbsent(reason),
+          ),
     );
   }
 

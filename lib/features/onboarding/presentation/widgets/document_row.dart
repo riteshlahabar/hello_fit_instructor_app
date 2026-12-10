@@ -12,7 +12,19 @@ class DocumentRow extends StatelessWidget {
     required this.busy,
     required this.onUpload,
     required this.onDelete,
+    this.required = false,
+    this.hint,
+    this.error = false,
   });
+
+  /// Draws the red asterisk (client, 10-12-2026: all compulsory but police).
+  final bool required;
+
+  /// Small instruction under the status — the bank row's passbook / cheque.
+  final String? hint;
+
+  /// Set by SAVE & CONTINUE on a compulsory row still empty.
+  final bool error;
 
   final String label;
   final InstructorDocument? document;
@@ -36,7 +48,12 @@ class DocumentRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(
-            color: uploaded ? HFColors.primary : const Color(0xFFE8DCCF),
+            color: error
+                ? Colors.red
+                : uploaded
+                ? HFColors.primary
+                : const Color(0xFFE8DCCF),
+            width: error ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(14),
         ),
@@ -57,8 +74,17 @@ class DocumentRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    label,
+                  Text.rich(
+                    TextSpan(
+                      text: label,
+                      children: [
+                        if (required)
+                          const TextSpan(
+                            text: ' *',
+                            style: TextStyle(color: Colors.red),
+                          ),
+                      ],
+                    ),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -69,12 +95,28 @@ class DocumentRow extends StatelessWidget {
                         ? 'Verified'
                         : uploaded
                         ? 'Awaiting verification'
+                        : error
+                        ? 'Please upload this document'
                         : 'Not uploaded',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF75695E),
+                      color: error && !uploaded
+                          ? Colors.red
+                          : const Color(0xFF75695E),
                     ),
                   ),
+                  if (hint != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        hint!,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          height: 1.4,
+                          color: HFColors.muted,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

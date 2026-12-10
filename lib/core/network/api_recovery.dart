@@ -22,13 +22,14 @@ enum ApiRecovery {
 /// genuine refusal comes back FORBIDDEN a second time and is returned, because
 /// [isRetry] allows exactly one attempt.
 ApiRecovery recoveryFor(String code, {required bool isRetry}) {
-  if (code == ApiErrorCode.tokenInvalid || code == ApiErrorCode.unauthenticated) {
+  if (code == ApiErrorCode.tokenInvalid ||
+      code == ApiErrorCode.unauthenticated) {
     return ApiRecovery.dropSession;
   }
   if (isRetry) return ApiRecovery.none;
   return switch (code) {
-    ApiErrorCode.tokenExpired || ApiErrorCode.forbidden =>
-      ApiRecovery.refreshAndRetry,
+    ApiErrorCode.tokenExpired ||
+    ApiErrorCode.forbidden => ApiRecovery.refreshAndRetry,
     _ => ApiRecovery.none,
   };
 }

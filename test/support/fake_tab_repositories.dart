@@ -1,6 +1,7 @@
 // Riverpod 3 exports `Override` from `misc.dart`, not the main library.
 import 'package:flutter_riverpod/misc.dart';
 import 'package:trainer_app/core/network/api_result.dart';
+import 'package:trainer_app/features/availability/data/availability_providers.dart';
 import 'package:trainer_app/features/bookings/data/bookings_providers.dart';
 import 'package:trainer_app/features/bookings/domain/booking_models.dart';
 import 'package:trainer_app/features/bookings/domain/booking_request.dart';
@@ -15,6 +16,7 @@ import 'package:trainer_app/features/earnings/domain/earnings_models.dart';
 import 'package:trainer_app/features/earnings/domain/earnings_repository.dart';
 import 'package:trainer_app/features/profile/data/profile_providers.dart';
 
+import 'fake_availability_repository.dart';
 import 'fake_profile_repository.dart';
 
 /// The shell builds all five tabs through an `IndexedStack`, so every tab's
@@ -31,6 +33,9 @@ List<Override> get tabOverrides => [
   bookingsRepositoryProvider.overrideWithValue(const FakeBookingsRepository()),
   clientsRepositoryProvider.overrideWithValue(const FakeClientsRepository()),
   earningsRepositoryProvider.overrideWithValue(const FakeEarningsRepository()),
+  availabilityRepositoryProvider.overrideWithValue(
+    const FakeAvailabilityRepository(),
+  ),
 ];
 
 class FakeBookingsRepository implements BookingsRepository {

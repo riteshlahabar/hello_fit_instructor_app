@@ -5,13 +5,19 @@ import 'auth_attempt.dart';
 /// Sign-in, stated without naming HTTP. Spec §4.1 is OTP only — the app has no
 /// password login, that is the admin panel's (`/admin/auth/login`).
 abstract interface class AuthRepository {
-  /// `POST /auth/otp/send`
+  /// `POST /auth/mobile/check`, then Firebase sends the SMS (client,
+  /// 03-12-2026).
   ///
   /// [intent] names the door (page 06 or page 09) so the API can refuse before
-  /// it spends an SMS — an unknown number on Login, a known one on Register.
-  Future<ApiResult<OtpChallenge>> sendOtp(String mobile, {AuthIntent? intent});
+  /// an SMS is spent — an unknown number on Login, a known one on Register.
+  /// [resend] skips the check: the door was already settled on the first try.
+  Future<ApiResult<OtpChallenge>> sendOtp(
+    String mobile, {
+    AuthIntent? intent,
+    bool resend = false,
+  });
 
-  /// `POST /auth/otp/verify` — also stores the token pair.
+  /// `POST /auth/firebase/verify` — also stores the token pair.
   ///
   /// [registration] carries page 09's name and email, and is required by the
   /// API whenever [intent] is [AuthIntent.register].

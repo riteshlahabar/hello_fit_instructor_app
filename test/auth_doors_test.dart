@@ -23,6 +23,7 @@ class _FakeAuthRepository implements AuthRepository {
   Future<ApiResult<OtpChallenge>> sendOtp(
     String mobile, {
     AuthIntent? intent,
+    bool resend = false,
   }) async {
     sentIntent = intent;
     return failure ?? const ApiSuccess(OtpChallenge(sent: true));
@@ -63,10 +64,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [authRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp.router(
-        theme: AppTheme.light(),
-        routerConfig: router,
-      ),
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ),
   );
   await tester.pump();

@@ -15,6 +15,52 @@ class DesignDashboardRepository implements DashboardRepository {
       greeting: 'Good morning,',
       trainerName: 'TRAINER!',
       verification: VerificationState.pending,
+      // Six of the eight steps done, so the design-time screen draws the ring
+      // rather than hiding it. The labels are the API's own wording.
+      profileCompletion: ProfileCompletion(
+        percent: 75,
+        completedSteps: 6,
+        totalSteps: 8,
+        nextStep: 'bank',
+        steps: [
+          CompletionStep(key: 'photo', label: 'Profile photo', done: true),
+          CompletionStep(
+            key: 'personal',
+            label: 'Personal details',
+            done: true,
+          ),
+          CompletionStep(
+            key: 'address',
+            label: 'Address and emergency contact',
+            done: true,
+          ),
+          CompletionStep(
+            key: 'professional',
+            label: 'Professional background',
+            done: true,
+          ),
+          CompletionStep(
+            key: 'categories',
+            label: 'Fitness categories',
+            done: true,
+          ),
+          CompletionStep(
+            key: 'documents',
+            label: 'Verification documents',
+            done: true,
+          ),
+          CompletionStep(
+            key: 'bank',
+            label: 'Bank and payout details',
+            done: false,
+          ),
+          CompletionStep(
+            key: 'availability',
+            label: 'Availability',
+            done: false,
+          ),
+        ],
+      ),
       metrics: [
         OverviewMetric(
           title: "Today's sessions",

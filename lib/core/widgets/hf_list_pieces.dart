@@ -34,8 +34,7 @@ class HFCountTiles extends StatelessWidget {
   final List<(String value, String label)> tiles;
   final List<HFTileTint> tints;
 
-  HFTileTint? _tintAt(int index) =>
-      index < tints.length ? tints[index] : null;
+  HFTileTint? _tintAt(int index) => index < tints.length ? tints[index] : null;
 
   @override
   Widget build(BuildContext context) {

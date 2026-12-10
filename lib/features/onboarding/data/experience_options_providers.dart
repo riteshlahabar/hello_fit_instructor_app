@@ -5,7 +5,7 @@ import '../../../core/network/api_result.dart';
 import '../../auth/data/auth_providers.dart';
 import '../domain/experience_option.dart';
 
-/// The four experience options page 16 draws (client, 02-12-2026).
+/// The four experience options page 14 draws (client, 02-12-2026).
 ///
 /// A read of its own rather than a field on the profile: the list is a
 /// **setting**, not anything about the caller, which is why the server gave it
@@ -32,7 +32,9 @@ class ApiExperienceOptionsRepository implements ExperienceOptionsRepository {
         parse: (data) => switch (data) {
           final List<dynamic> list =>
             list
-                .map((e) => ExperienceOption.fromJson(e as Map<String, dynamic>))
+                .map(
+                  (e) => ExperienceOption.fromJson(e as Map<String, dynamic>),
+                )
                 .toList(growable: false),
           _ => const [],
         },
@@ -44,7 +46,7 @@ final experienceOptionsRepositoryProvider =
       (ref) => ApiExperienceOptionsRepository(ref.watch(apiClientProvider)),
     );
 
-/// Read once per page-16 open. The failure is surfaced on the radio rather
+/// Read once per page-14 open. The failure is surfaced on the radio rather
 /// than swallowed: with no options there is nothing to pick, and the pick is
 /// what decides which certificates the applicant has to upload.
 final experienceOptionsProvider = FutureProvider<List<ExperienceOption>>((

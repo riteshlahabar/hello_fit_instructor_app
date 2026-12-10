@@ -9,8 +9,8 @@ import 'api_result.dart';
 ApiFailure<T> networkFailure<T>(DioException error) => ApiFailure<T>(
   code: ApiErrorCode.network,
   message: switch (error.type) {
-    DioExceptionType.connectionTimeout || DioExceptionType.receiveTimeout =>
-      'The server took too long to respond.',
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.receiveTimeout => 'The server took too long to respond.',
     DioExceptionType.connectionError =>
       'No connection. Check your network and try again.',
     _ => 'Network error. Please try again.',

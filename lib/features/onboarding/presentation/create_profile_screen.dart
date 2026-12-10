@@ -28,12 +28,7 @@ class CreateProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<CreateProfileScreen> {
-  static const _genders = {
-    'FEMALE': 'Female',
-    'MALE': 'Male',
-    'OTHER': 'Non-binary',
-    'UNDISCLOSED': 'Prefer not to say',
-  };
+  static const _genders = {'MALE': 'Male', 'FEMALE': 'Female'};
 
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -102,16 +97,17 @@ class _State extends ConsumerState<CreateProfileScreen> {
     if (_nameError != null || _emailError != null) return;
 
     setState(() => _busy = true);
-    final outcome = await CreateProfileSubmitter(
-      ref.read(profileControllerProvider.notifier),
-    ).submit(
-      isNew: ref.read(profileControllerProvider).value == null,
-      name: name,
-      email: email.isEmpty ? null : email,
-      gender: _gender,
-      dob: _dob,
-      photoPath: _photoSkipped ? null : _photo?.path,
-    );
+    final outcome =
+        await CreateProfileSubmitter(
+          ref.read(profileControllerProvider.notifier),
+        ).submit(
+          isNew: ref.read(profileControllerProvider).value == null,
+          name: name,
+          email: email.isEmpty ? null : email,
+          gender: _gender,
+          dob: _dob,
+          photoPath: _photoSkipped ? null : _photo?.path,
+        );
 
     if (!mounted) return;
     setState(() => _busy = false);

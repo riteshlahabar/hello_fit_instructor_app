@@ -3,33 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../../core/dates/app_date.dart';
 import 'profile_contact.dart';
 import 'upload_rules.dart';
-
-/// One uploaded KYC or certificate file.
-@immutable
-class InstructorDocument {
-  const InstructorDocument({
-    required this.id,
-    required this.docType,
-    required this.verified,
-    this.number,
-    this.expiryDate,
-  });
-
-  factory InstructorDocument.fromJson(Map<String, dynamic> json) =>
-      InstructorDocument(
-        id: json['id'] as String,
-        docType: '${json['docType']}',
-        verified: json['verifiedAt'] != null,
-        number: json['number'] as String?,
-        expiryDate: parseApiDate(json['expiryDate']),
-      );
-
-  final String id;
-  final String docType;
-  final bool verified;
-  final String? number;
-  final DateTime? expiryDate;
-}
+import 'instructor_document.dart';
+export 'instructor_document.dart';
 
 /// The `onboarding` block `instructor.service.ts` decorates every profile
 /// response with — the checklist pages 21 and 22 render.
@@ -114,6 +89,8 @@ class InstructorProfile {
     this.dob,
     this.travelRadiusKm,
     this.experienceOption,
+    this.serviceAreaCount = 0,
+    this.photoUrl,
   });
 
   factory InstructorProfile.fromJson(
@@ -135,6 +112,8 @@ class InstructorProfile {
     dob: parseApiDate(json['dob']),
     travelRadiusKm: (json['travelRadiusKm'] as num?)?.toInt(),
     experienceOption: json['experienceOption'] as String?,
+    serviceAreaCount: (json['serviceAreaCount'] as num?)?.toInt() ?? 0,
+    photoUrl: _nonBlank(json['photoUrl']),
   );
 
   final String name;
@@ -165,6 +144,30 @@ class InstructorProfile {
   /// business at verification -> `state/pricing-rules.md`.
   final String? experienceOption;
 
+  /// How many service areas the provider has picked on page 18 (client,
+  /// 03-12-2026). A count, not the rows: the areas are their own route and
+  /// their own controller, and all the resume rule needs is whether there is
+  /// at least one — the question `contact.serviceLocality` answered before the
+  /// areas became a table of their own.
+  ///
+  /// Zero when the field is absent, which is what a write route's response
+  /// looks like: `PATCH /profile` does not count them, so a 0 from one of
+  /// those means "not reported", and the resume rule only ever runs against a
+  /// full profile read.
+  final int serviceAreaCount;
+
+  /// The public link the API stamps on the profile when page 12's PHOTO is
+  /// uploaded. Null until then — the header and drawer fall back to initials.
+  final String? photoUrl;
+
+  /// "Tejas Joshi" -> "TJ". One letter when there is only one word.
+  String get initials {
+    final words = name.trim().split(RegExp(r'\s+'));
+    if (words.isEmpty || words.first.isEmpty) return '?';
+    final last = words.length > 1 && words.last.isNotEmpty ? words.last[0] : '';
+    return (words.first[0] + last).toUpperCase();
+  }
+
   InstructorProfile withDocuments(List<InstructorDocument> docs) =>
       InstructorProfile(
         name: name,
@@ -180,6 +183,8 @@ class InstructorProfile {
         dob: dob,
         travelRadiusKm: travelRadiusKm,
         experienceOption: experienceOption,
+        serviceAreaCount: serviceAreaCount,
+        photoUrl: photoUrl,
       );
 }
 
@@ -187,3 +192,6 @@ List<String> _strings(dynamic value) => switch (value) {
   final List<dynamic> list => list.map((e) => '$e').toList(),
   _ => const [],
 };
+
+String? _nonBlank(dynamic value) =>
+    value is String && value.trim().isNotEmpty ? value : null;

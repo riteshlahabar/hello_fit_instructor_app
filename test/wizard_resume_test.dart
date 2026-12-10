@@ -25,9 +25,13 @@ InstructorProfile profile(int upto) => InstructorProfile(
   languages: const [],
   specialisations: upto >= 4 ? const ['Yoga'] : const [],
   travelRadiusKm: upto >= 6 ? 12 : null,
-  // Page 16 since 02-12-2026 (client): the experience pick gates the step
-  // with the uploads, so a profile from before that date resumes there.
-  experienceOption: upto >= 5 ? 'PT_2Y_PLUS' : null,
+  // Page 18 counts Google-picked areas since 03-12-2026 (client), not the
+  // typed `serviceLocality` it no longer writes.
+  serviceAreaCount: upto >= 6 ? 2 : 0,
+  // Page 14 since 03-12-2026 (client): the experience radio moved off the
+  // upload screen, so the pick and the bio are what finish step 3.
+  bio: upto >= 3 ? 'Twelve years teaching hatha yoga to beginners.' : null,
+  experienceOption: upto >= 3 ? 'PT_2Y_PLUS' : null,
   onboarding: _status(missingDocs: upto >= 5 ? const [] : const ['PHOTO']),
   documents: const [],
   contact: ProfileContact(
@@ -42,7 +46,6 @@ InstructorProfile profile(int upto) => InstructorProfile(
     emergencyContactMobile: upto >= 2 ? '9876543210' : null,
     qualification: upto >= 3 ? 'Certified Personal Trainer' : null,
     clientsTrainedBand: upto >= 3 ? '26-50' : null,
-    serviceLocality: upto >= 6 ? 'Kothrud' : null,
   ),
 );
 
@@ -72,15 +75,17 @@ void main() {
       }
     });
 
-    test('a trainer from before 02-12-2026 is brought back to page 16', () {
+    test('a trainer from before 02-12-2026 is brought back to page 14', () {
       // Nothing backfilled `experienceOption`, and `POST submit` now refuses
       // without it — so an applicant whose documents are all uploaded still
-      // owes the pick, and resume is the only route that asks for it.
+      // owes the pick, and resume is the only route that asks for it. The
+      // radio lives on page 14 since 03-12-2026, so that is where they land.
       final withoutPick = InstructorProfile(
         name: 'Tejas Joshi',
         gender: 'MALE',
         dob: DateTime(1994, 3, 2),
         experienceYears: 6,
+        bio: 'Twelve years teaching hatha yoga to beginners.',
         languages: const [],
         specialisations: const ['Yoga'],
         travelRadiusKm: 12,
@@ -90,7 +95,7 @@ void main() {
       );
 
       expect(withoutPick.experienceOption, isNull);
-      expect(wizardResumeRoute(withoutPick), '/onboarding/documents');
+      expect(wizardResumeRoute(withoutPick), '/onboarding/professional');
     });
 
     test('everything but the bank page lands on the bank page', () {

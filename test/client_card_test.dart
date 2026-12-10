@@ -52,10 +52,7 @@ void main() {
           body: Column(
             children: [
               for (final client in [aditi, rahul])
-                ClientCard(
-                  client: client,
-                  onTap: () => opened.add(client.id),
-                ),
+                ClientCard(client: client, onTap: () => opened.add(client.id)),
             ],
           ),
         ),
@@ -100,7 +97,10 @@ void main() {
       await pumpCards(tester);
 
       expect(find.text('Yoga · Last session 05-09-2026'), findsOneWidget);
-      expect(find.text('Personal Training · Joined 12-08-2026'), findsOneWidget);
+      expect(
+        find.text('Personal Training · Joined 12-08-2026'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -111,8 +111,11 @@ void main() {
             theme: AppTheme.light(),
             home: Scaffold(
               body: HFCountTiles(
-                tiles: const [('6', 'Sessions'), ('4', 'Completed'),
-                  ('2', 'Upcoming')],
+                tiles: const [
+                  ('6', 'Sessions'),
+                  ('4', 'Completed'),
+                  ('2', 'Upcoming'),
+                ],
                 tints: tints,
               ),
             ),

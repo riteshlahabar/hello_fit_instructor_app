@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/hf_header.dart';
+import '../../availability/presentation/availability_screen.dart';
 import '../../bookings/presentation/bookings_screen.dart';
 import '../../clients/presentation/clients_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../earnings/presentation/earnings_screen.dart';
-import '../../profile/presentation/profile_screen.dart';
 import 'shell_controller.dart';
+import 'widgets/shell_header.dart';
 import 'widgets/shell_nav_bar.dart';
+import 'widgets/trainer_drawer.dart';
 
-/// The trainer shell — header bar on top, tab bar at the foot.
+/// The trainer shell — header bar on top, tab bar at the foot, and the
+/// navigation drawer the header's three-line button opens on every tab
+/// (client, 10-12-2026).
 ///
 /// The header carries the showing tab's heading (client, 23-11-2026), which is
 /// why the five tab screens no longer draw a heading of their own.
@@ -42,11 +45,12 @@ class TrainerShell extends ConsumerWidget {
       },
       child: Scaffold(
         backgroundColor: HFColors.ivory,
+        drawer: const TrainerDrawer(),
         body: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              HFHeader(title: tab.heading, onBack: atHome ? null : goHome),
+              ShellHeader(tab: tab, onBack: atHome ? null : goHome),
               Expanded(
                 child: IndexedStack(
                   index: tab.index,
@@ -55,7 +59,7 @@ class TrainerShell extends ConsumerWidget {
                     BookingsScreen(),
                     ClientsScreen(),
                     EarningsScreen(),
-                    ProfileScreen(),
+                    AvailabilityScreen(asTab: true),
                   ],
                 ),
               ),

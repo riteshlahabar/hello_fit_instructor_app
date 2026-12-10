@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/auth/firebase_phone_auth.dart';
+import '../../../core/push/device_identity.dart';
+import '../../../core/push/fcm_tokens.dart';
 import '../../../core/storage/token_store.dart';
 import '../domain/app_session.dart';
 import '../domain/auth_attempt.dart';
@@ -17,10 +20,21 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return client;
 });
 
+/// Built here rather than read from `push_providers.dart`: that file imports
+/// this one for the auth state, and the pair must not import each other.
+/// Holds the Firebase verificationId between the number screen and the OTP
+/// screen, so it must outlive both.
+final firebasePhoneAuthProvider = Provider<FirebasePhoneAuth>(
+  (ref) => FirebasePhoneAuth(),
+);
+
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => ApiAuthRepository(
     ref.watch(apiClientProvider),
     ref.watch(tokenStoreProvider),
+    DeviceIdentity(ref.watch(tokenStoreProvider)),
+    FcmTokens(),
+    ref.watch(firebasePhoneAuthProvider),
   ),
 );
 

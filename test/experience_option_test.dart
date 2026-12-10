@@ -48,10 +48,14 @@ void main() {
 
   group('document labels', () {
     test('the two certificate types read as the client wrote them', () {
-      expect(documentLabel('PERSONAL_TRAINER_CERT'),
-          'Personal Trainer certification');
-      expect(documentLabel('SPECIAL_POPULATION_CERT'),
-          'Special Population certification');
+      expect(
+        documentLabel('PERSONAL_TRAINER_CERT'),
+        'Personal Trainer certification',
+      );
+      expect(
+        documentLabel('SPECIAL_POPULATION_CERT'),
+        'Special Population certification',
+      );
       expect(
         documentLabelList(const [
           'PERSONAL_TRAINER_CERT',

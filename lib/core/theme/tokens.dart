@@ -40,6 +40,10 @@ abstract final class HFColors {
   static const tileWarnBg = Color(0xFFFFF0E8);
   static const tileWarnInk = Color(0xFFA43D2B);
 
+  // The unfilled part of a progress arc — page 47's `.track` background, the
+  // pack's own groove colour. The filled part is always `primary`.
+  static const ringTrack = Color(0xFFEEE3D8);
+
   // Cards
   static const metricCaption = Color(0xFF81766B);
   static const avatarBg = Color(0xFFE8D4C2);

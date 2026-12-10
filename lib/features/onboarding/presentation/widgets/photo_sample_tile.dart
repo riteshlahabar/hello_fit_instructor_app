@@ -15,11 +15,7 @@ enum PhotoSampleKind { good, tooFar, group }
 /// one face. When real samples arrive, each tile swaps its [_Silhouette] for
 /// an `Image.asset` and nothing else changes.
 class PhotoSampleTile extends StatelessWidget {
-  const PhotoSampleTile({
-    super.key,
-    required this.kind,
-    required this.caption,
-  });
+  const PhotoSampleTile({super.key, required this.kind, required this.caption});
 
   final PhotoSampleKind kind;
   final String caption;
@@ -51,7 +47,10 @@ class PhotoSampleTile extends StatelessWidget {
                   right: 4,
                   child: Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: tone,
+                      shape: BoxShape.circle,
+                    ),
                     child: Icon(
                       _ok ? Icons.check_rounded : Icons.close_rounded,
                       size: 11,

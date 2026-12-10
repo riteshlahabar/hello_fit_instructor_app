@@ -23,8 +23,8 @@ import '../features/onboarding/presentation/specialisation_screen.dart';
 import '../features/onboarding/presentation/submit_screen.dart';
 import '../features/onboarding/presentation/verification_status_screen.dart';
 import '../features/onboarding/presentation/splash_screen.dart';
-import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/shell/presentation/trainer_shell.dart';
+import 'profile_routes.dart';
 
 /// Routes, plus the one redirect that decides splash → intro → login → shell.
 ///
@@ -134,23 +134,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'onboarding-preview',
         builder: (context, state) => const ProfilePreviewScreen(),
       ),
-      GoRoute(
-        path: '/profile/edit',
-        name: 'profile-edit',
-        builder: (context, state) => const EditProfileScreen(),
-      ),
-      // Page 65's rows reuse the wizard screens, told they are not in the
-      // wizard so Save comes back to Profile (client, 20-11-2026).
-      GoRoute(
-        path: '/profile/bank',
-        name: 'profile-bank',
-        builder: (context, state) => const BankAccountScreen(inWizard: false),
-      ),
-      GoRoute(
-        path: '/profile/documents',
-        name: 'profile-documents',
-        builder: (context, state) => const DocumentsScreen(inWizard: false),
-      ),
+      ...profileRoutes,
       // The four tabs live in the shell; these are the screens they push.
       GoRoute(
         path: '/bookings/:id',

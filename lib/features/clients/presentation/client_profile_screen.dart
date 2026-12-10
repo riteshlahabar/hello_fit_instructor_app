@@ -111,11 +111,7 @@ class ClientProfileScreen extends ConsumerWidget {
               // Client, 27-11-2026. Completed is green and Upcoming orange —
               // the same reading as page 30's, so a colour does not change
               // meaning between two screens a trainer moves between.
-              tints: const [
-                HFTileTint.neutral,
-                HFTileTint.ok,
-                HFTileTint.warn,
-              ],
+              tints: const [HFTileTint.neutral, HFTileTint.ok, HFTileTint.warn],
             ),
           ],
         ),

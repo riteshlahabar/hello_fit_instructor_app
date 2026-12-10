@@ -29,3 +29,11 @@ String documentLabel(String docType) => _documentLabels[docType] ?? docType;
 /// Population certification".
 String documentLabelList(List<String> docTypes) =>
     docTypes.map(documentLabel).join(', ');
+
+/// The small hint under a row, where a type needs one (client, 10-12-2026).
+const _documentHints = <String, String>{
+  'BANK_DETAILS': 'Upload a photo of your bank passbook or a cancelled cheque.',
+};
+
+/// Null when the row needs no hint.
+String? documentHint(String docType) => _documentHints[docType];

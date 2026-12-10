@@ -36,9 +36,10 @@ class RequestSessionRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  [session.range, session.service]
-                      .where((part) => part.isNotEmpty)
-                      .join(' · '),
+                  [
+                    session.range,
+                    session.service,
+                  ].where((part) => part.isNotEmpty).join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 10, color: HFColors.muted),
