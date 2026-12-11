@@ -58,8 +58,8 @@ class PhotoSampleSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Clients choose a trainer from this picture. One clear photo of '
-              'your face is all it takes.',
+              'Photo visible till waist with arms interlocked or a notepad in '
+              'hand, slightly cross position.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
@@ -73,7 +73,7 @@ class PhotoSampleSheet extends StatelessWidget {
                 Expanded(
                   child: PhotoSampleTile(
                     kind: PhotoSampleKind.good,
-                    caption: 'Face centred,\nshoulders up',
+                    caption: 'Till waist,\narms crossed',
                   ),
                 ),
                 SizedBox(width: 10),
@@ -99,7 +99,7 @@ class PhotoSampleSheet extends StatelessWidget {
               icon: Icons.check_rounded,
               lines: const [
                 'Only you in the frame, looking at the camera',
-                'Head and shoulders, filling most of the picture',
+                'Visible till waist, arms interlocked or a notepad in hand',
                 'Even daylight and a plain background',
                 'Recent — taken within the last year',
               ],
