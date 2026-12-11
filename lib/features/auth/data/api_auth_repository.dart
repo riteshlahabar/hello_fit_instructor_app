@@ -7,6 +7,7 @@ import '../../../core/storage/token_store.dart';
 import '../domain/app_session.dart';
 import '../domain/auth_attempt.dart';
 import '../domain/auth_repository.dart';
+import 'server_otp.dart';
 
 /// Talks to `/auth/*`. The only place in the app that knows those paths.
 ///
@@ -14,12 +15,13 @@ import '../domain/auth_repository.dart';
 /// unchanged on purpose — pages 06, 07 and 09 and every error branch keep
 /// working, and what changed is only who checks the code.
 class ApiAuthRepository implements AuthRepository {
-  const ApiAuthRepository(
+  ApiAuthRepository(
     this._api,
     this._tokens,
     this._identity,
     this._fcm,
     this._phoneAuth,
+    this._serverOtp,
   );
 
   final ApiClient _api;
@@ -27,6 +29,7 @@ class ApiAuthRepository implements AuthRepository {
   final DeviceIdentity _identity;
   final FcmTokens _fcm;
   final FirebasePhoneAuth _phoneAuth;
+  final ServerOtp _serverOtp;
 
   /// Tells the API which profile a first login creates. Without it the account
   /// would be made a CUSTOMER and show in the admin panel's customer list
@@ -48,41 +51,24 @@ class ApiAuthRepository implements AuthRepository {
     AuthIntent? intent,
     bool resend = false,
   }) async {
-    if (!resend) {
-      final allowed = await _api.post<void>(
-        '/auth/mobile/check',
-        skipAuth: true,
-        body: {'mobile': mobile, 'role': _role, 'intent': ?intent?.wire},
-        parse: (_) {},
-      );
+    final body = {'mobile': mobile, 'role': _role, 'intent': ?intent?.wire};
 
-      if (allowed case ApiFailure(
-        :final code,
-        :final message,
-        :final details,
-        :final statusCode,
-      )) {
-        return ApiFailure<OtpChallenge>(
-          code: code,
-          message: message,
-          details: details,
-          statusCode: statusCode,
-        );
-      }
+    if (!resend) {
+      final allowed = await _serverOtp.check(body);
+      if (allowed case final ApiFailure<void> f) return _fail(f);
+    }
+
+    // A test number (API `OTP_TEST_NUMBERS`) skips Firebase; code 123456.
+    if (_serverOtp.isServer(mobile)) {
+      final sent = await _serverOtp.send(body);
+      if (sent case final ApiFailure<void> f) return _fail(f);
+      return ApiSuccess(_challenge());
     }
 
     try {
       await _phoneAuth.start(mobile, resend: resend);
-
-      // `expiresAt` is Firebase's own auto-retrieval window, not a server
-      // value, and `devCode` is gone with the backend OTP — a test number in
-      // the Firebase console takes its place.
-      return ApiSuccess(
-        OtpChallenge(
-          sent: true,
-          expiresAt: DateTime.now().add(const Duration(seconds: 60)),
-        ),
-      );
+      // `expiresAt` is Firebase's own auto-retrieval window.
+      return ApiSuccess(_challenge());
     } on PhoneAuthFailure catch (failure) {
       return ApiFailure<OtpChallenge>(
         code: failure.code,
@@ -91,6 +77,11 @@ class ApiAuthRepository implements AuthRepository {
     }
   }
 
+  OtpChallenge _challenge() => OtpChallenge(
+    sent: true,
+    expiresAt: DateTime.now().add(const Duration(seconds: 60)),
+  );
+
   @override
   Future<ApiResult<AppSession>> verifyOtp({
     required String mobile,
@@ -98,48 +89,51 @@ class ApiAuthRepository implements AuthRepository {
     AuthIntent? intent,
     RegistrationInput? registration,
   }) async {
-    final String idToken;
+    final common = {
+      'role': _role,
+      'intent': ?intent?.wire,
+      'registration': ?registration?.toJson(),
+      'device': await _device(),
+    };
+    final ApiResult<Map<String, dynamic>> result;
 
-    try {
-      idToken = await _phoneAuth.verify(code);
-    } on PhoneAuthFailure catch (failure) {
-      return ApiFailure<AppSession>(
-        code: failure.code,
-        message: failure.message,
+    if (_serverOtp.isServer(mobile)) {
+      result = await _serverOtp.verify({
+        'mobile': mobile,
+        'code': code,
+        ...common,
+      });
+    } else {
+      final String idToken;
+      try {
+        idToken = await _phoneAuth.verify(code);
+      } on PhoneAuthFailure catch (failure) {
+        return ApiFailure<AppSession>(
+          code: failure.code,
+          message: failure.message,
+        );
+      }
+      // `mobile` is deliberately not sent: the API reads it from the token.
+      result = await _api.post<Map<String, dynamic>>(
+        '/auth/firebase/verify',
+        skipAuth: true,
+        body: {'idToken': idToken, ...common},
+        parse: (data) => data as Map<String, dynamic>,
       );
     }
 
-    // `mobile` is deliberately not sent: the API reads the number out of the
-    // signed token and refuses a body that tries to name one.
-    final result = await _api.post<Map<String, dynamic>>(
-      '/auth/firebase/verify',
-      skipAuth: true,
-      body: {
-        'idToken': idToken,
-        'role': _role,
-        'intent': ?intent?.wire,
-        'registration': ?registration?.toJson(),
-        'device': await _device(),
-      },
-      parse: (data) => data as Map<String, dynamic>,
-    );
-
     return switch (result) {
       ApiSuccess(:final data) => await _storeAndMap(data),
-      ApiFailure(
-        :final code,
-        :final message,
-        :final details,
-        :final statusCode,
-      ) =>
-        ApiFailure<AppSession>(
-          code: code,
-          message: message,
-          details: details,
-          statusCode: statusCode,
-        ),
+      final ApiFailure<Map<String, dynamic>> f => _fail(f),
     };
   }
+
+  ApiFailure<T> _fail<T>(ApiFailure<Object?> f) => ApiFailure<T>(
+    code: f.code,
+    message: f.message,
+    details: f.details,
+    statusCode: f.statusCode,
+  );
 
   Future<ApiResult<AppSession>> _storeAndMap(Map<String, dynamic> data) async {
     await _tokens.saveTokens(
@@ -162,6 +156,7 @@ class ApiAuthRepository implements AuthRepository {
     // Not this app's session, but a live Firebase credential could verify a
     // later login without a fresh code.
     await _phoneAuth.reset();
+    _serverOtp.reset();
   }
 
   @override

@@ -9,6 +9,7 @@ import '../../../core/storage/token_store.dart';
 import '../domain/app_session.dart';
 import '../domain/auth_attempt.dart';
 import '../domain/auth_repository.dart';
+import 'server_otp.dart';
 import 'api_auth_repository.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
@@ -35,6 +36,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
     DeviceIdentity(ref.watch(tokenStoreProvider)),
     FcmTokens(),
     ref.watch(firebasePhoneAuthProvider),
+    ServerOtp(ref.watch(apiClientProvider)),
   ),
 );
 
