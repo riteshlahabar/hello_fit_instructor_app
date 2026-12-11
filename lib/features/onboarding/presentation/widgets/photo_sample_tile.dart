@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/tokens.dart';
+import 'waist_up_figure.dart';
 
 /// Which example a [PhotoSampleTile] draws.
 enum PhotoSampleKind { good, tooFar, group }
@@ -90,13 +91,8 @@ class _Silhouette extends StatelessWidget {
     const ink = HFColors.avatarInk;
 
     return switch (kind) {
-      // Overflowing the box on purpose: a head-and-shoulders photo is cropped
-      // by the frame, which is exactly what it should look like.
-      PhotoSampleKind.good => const OverflowBox(
-        maxHeight: 150,
-        alignment: Alignment.topCenter,
-        child: Icon(Icons.person_rounded, size: 110, color: ink),
-      ),
+      // Till the waist, arms crossed (client, 11-12-2026).
+      PhotoSampleKind.good => const WaistUpFigure(),
       PhotoSampleKind.tooFar => const Center(
         child: Icon(Icons.person_rounded, size: 34, color: ink),
       ),
