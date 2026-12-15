@@ -49,6 +49,11 @@ Future<RangeDraft?> pickSlotTime(
   final picked = await showTimePicker(
     context: context,
     initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    // AM/PM whatever the phone's own clock is set to (client, 15-12-2026).
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+      child: child!,
+    ),
   );
   if (picked == null) return null;
 
