@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "565726425727",
+    "project_id": "hello-fit-bc699",
+    "storage_bucket": "hello-fit-bc699.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:565726425727:android:17e7b5d8d77156cea1854a",
+        "android_client_info": {
+          "package_name": "com.hellofit.customerapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCF49mqSxbBs1NeHd9pJXyZjcYddKxj57c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:565726425727:android:871b59cec22899b8a1854a",
+        "android_client_info": {
+          "package_name": "com.hellofit.trainerapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCF49mqSxbBs1NeHd9pJXyZjcYddKxj57c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
