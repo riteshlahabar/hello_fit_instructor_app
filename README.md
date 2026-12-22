@@ -1,26 +1,37 @@
-# instructor_app
+# HelloFit — Instructor App
 
-The HelloFit **instructor** Flutter app — today's schedule, booking offers, check-in and
-check-out, earnings.
+Flutter app for HelloFit trainers: manage the profile and service areas, accept and deliver bookings, and track earnings and payouts.
 
-Created 7 Nov 2026 when the single dual-mode app was split in two. The customer app is
-`../customer_app/`.
+**Stack:** Flutter · Dart · Riverpod 3 · go_router · Dio · flutter_secure_storage · Firebase · Google Fonts
 
-## Current state
+## Overview
 
-**A bare `flutter create` scaffold.** `lib/main.dart` is still the default counter demo
-and there are no dependencies beyond `cupertino_icons`. Nothing here is real yet.
+The trainer-side mobile client for HelloFit. Instructors complete their profile and experience, declare the areas they serve, receive and deliver bookings, and follow their earnings and payouts.
 
-When this is picked up, port `core/` (network, token store, theme) from `../customer_app/`
-rather than rewriting it. **No screens until the client supplies designs.**
+## Features
 
-## Commands
+- OTP sign-in and trainer onboarding with experience and qualifications
+- Service-location management defining where the trainer works
+- Booking queue with accept, deliver and complete flows
+- Earnings and payout visibility
+- Push notifications via Firebase Cloud Messaging
+- Profile photo capture and upload
 
-```bash
-flutter pub get
-flutter run
-flutter analyze
-flutter test
-```
+## Technical highlights
 
-Project instructions: `../claude.md` (index) and `../state/`. History: `../worklog/`.
+- Riverpod 3 state management, go_router navigation and a shared Dio API layer
+- Tokens stored in flutter_secure_storage rather than plain preferences
+- Split out of the original combined customer/instructor codebase into its own app once the two roles diverged
+- Runs against the same NestJS REST contract as the customer app, admin panel and website
+
+## Related repositories
+
+- [`hello_fit_backend`](https://github.com/riteshlahabar/hello_fit_backend) — NestJS 12 + Prisma + PostgreSQL API
+- [`customer_hello_fit_app`](https://github.com/riteshlahabar/customer_hello_fit_app) — Flutter customer app
+
+---
+
+Built with **Claude Code (Claude Max)** as the primary development workflow — agent-driven feature delivery, specification and documentation-first development, AI code review and automated test generation.
+
+**Ritesh Lahabar** — Flutter & Laravel developer, Amravati, India  
+[GitHub](https://github.com/riteshlahabar) · [LinkedIn](https://www.linkedin.com/in/ritesh-lahabar-0a674b170)
