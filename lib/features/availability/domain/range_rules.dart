@@ -14,13 +14,33 @@ DraftErrors draftErrors(
   RangeDraft draft, {
   required RangeLimits limits,
   DateTime? today,
-}) => DraftErrors(
-  fromDate: _fromError(draft, today),
-  toDate: _toError(draft, limits),
-  weekdays: _weekdayError(draft),
-  slots: _slotErrors(draft, limits),
-  general: [..._countErrors(draft, limits), ..._overlapErrors(draft)],
-);
+}) => draft.isBreakOnly
+    ? DraftErrors(sessionBreak: _breakError(draft, limits))
+    : DraftErrors(
+        fromDate: _fromError(draft, today),
+        toDate: _toError(draft, limits),
+        weekdays: _weekdayError(draft),
+        slots: _slotErrors(draft, limits),
+        sessionBreak: _breakError(draft, limits),
+        general: [..._countErrors(draft, limits), ..._overlapErrors(draft)],
+      );
+
+String? _breakError(RangeDraft draft, RangeLimits limits) {
+  final typed = draft.sessionBreak;
+  if (typed == null) return null;
+  if (typed.isEmpty) return 'Enter the break between sessions';
+
+  final minutes = int.tryParse(typed);
+  if (minutes == null) {
+    return 'Break between sessions must be a whole number of minutes';
+  }
+  if (minutes < limits.minSessionGapMin || minutes > limits.maxSessionGapMin) {
+    return 'Break between sessions must be between '
+        '${limits.minSessionGapMin} and ${limits.maxSessionGapMin} minutes';
+  }
+
+  return null;
+}
 
 String? _fromError(RangeDraft draft, DateTime? today) {
   if (draft.fromDate == null) return 'From date is required';
@@ -132,6 +152,7 @@ class DraftErrors {
     this.toDate,
     this.weekdays,
     this.slots = const {},
+    this.sessionBreak,
     this.general = const [],
   });
 
@@ -141,6 +162,7 @@ class DraftErrors {
 
   /// Keyed by slot row index.
   final Map<int, String> slots;
+  final String? sessionBreak;
 
   /// What belongs to the save as a whole — the slot count, an overlap.
   final List<String> general;
@@ -150,6 +172,7 @@ class DraftErrors {
       toDate == null &&
       weekdays == null &&
       slots.isEmpty &&
+      sessionBreak == null &&
       general.isEmpty;
 
   bool get isNotEmpty => !isEmpty;

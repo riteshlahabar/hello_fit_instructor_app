@@ -36,7 +36,9 @@ mixin _AvailabilityActions on ConsumerState<AvailabilityScreen> {
     if (errors.isNotEmpty) return;
 
     setState(() => _busy = true);
-    final result = await _controller.save(_draft);
+    final result = _draft.isBreakOnly
+        ? await _controller.saveBreak(int.parse(_draft.sessionBreak!))
+        : await _controller.save(_draft);
     if (!mounted) return;
 
     setState(() {
@@ -44,9 +46,9 @@ mixin _AvailabilityActions on ConsumerState<AvailabilityScreen> {
       switch (result) {
         case ApiSuccess(:final message):
           // A fresh draft, so a second press cannot add the same range twice.
-          _draft = const RangeDraft().withFromDate(
-            data.today ?? DateTime.now(),
-          );
+          _draft = _draft.isBreakOnly
+              ? _draft.withoutBreak()
+              : const RangeDraft().withFromDate(data.today ?? DateTime.now());
           _errors = const DraftErrors();
           _status = message ?? 'Availability saved';
         case ApiFailure(:final message):

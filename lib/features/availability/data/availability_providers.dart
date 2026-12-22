@@ -26,7 +26,7 @@ String monthParam(DateTime month) =>
 
 DateTime firstOfMonth(DateTime date) => DateTime(date.year, date.month);
 
-/// Page 67's month, and the three writes it can make.
+/// Page 67's month, and the four writes it can make.
 ///
 /// Every write re-reads the month rather than patching state by hand: a saved
 /// range becomes `weekdays x slots` rows on the server, and the covered days
@@ -51,6 +51,13 @@ class AvailabilityController extends AsyncNotifier<AvailabilityMonth> {
   /// Adds a range. **Never a replace** — hours set weeks earlier stay.
   Future<ApiResult<AvailabilityRange>> save(RangeDraft draft) async {
     final result = await _repo.createRange(draft);
+    if (result.isSuccess) await _reread();
+    return result;
+  }
+
+  /// The break between sessions alone; the saved hours stay as they are.
+  Future<ApiResult<void>> saveBreak(int minutes) async {
+    final result = await _repo.saveBreak(minutes);
     if (result.isSuccess) await _reread();
     return result;
   }

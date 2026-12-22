@@ -18,6 +18,8 @@ class RangeLimits {
     this.stepMinutes = 30,
     this.maxSlots = 12,
     this.maxRangeDays = 730,
+    this.minSessionGapMin = 0,
+    this.maxSessionGapMin = 120,
   });
 
   factory RangeLimits.fromJson(Map<String, dynamic> json) => RangeLimits(
@@ -28,6 +30,8 @@ class RangeLimits {
     stepMinutes: (json['stepMinutes'] as num?)?.toInt() ?? 30,
     maxSlots: (json['maxSlots'] as num?)?.toInt() ?? 12,
     maxRangeDays: (json['maxRangeDays'] as num?)?.toInt() ?? 730,
+    minSessionGapMin: (json['minSessionGapMin'] as num?)?.toInt() ?? 0,
+    maxSessionGapMin: (json['maxSessionGapMin'] as num?)?.toInt() ?? 120,
   );
 
   final int openMinute;
@@ -37,6 +41,10 @@ class RangeLimits {
   final int stepMinutes;
   final int maxSlots;
   final int maxRangeDays;
+
+  /// The least and the most the break between sessions may be, in minutes.
+  final int minSessionGapMin;
+  final int maxSessionGapMin;
 }
 
 /// One month of page 67: the ranges touching it, the days they cover, the
@@ -51,6 +59,7 @@ class AvailabilityMonth {
     required this.canEdit,
     required this.today,
     required this.limits,
+    this.sessionGapMin,
     this.notice,
   });
 
@@ -80,6 +89,7 @@ class AvailabilityMonth {
           final Map<String, dynamic> map => RangeLimits.fromJson(map),
           _ => const RangeLimits(),
         },
+        sessionGapMin: (json['sessionGapMin'] as num?)?.toInt(),
       );
 
   /// `mm-yyyy`, echoed by the API.
@@ -99,6 +109,11 @@ class AvailabilityMonth {
   final DateTime? today;
   final RangeLimits limits;
 
+  /// Break between sessions in force, in minutes: this trainer's own, or the
+  /// API's default until they set one. Null only if the field is missing,
+  /// which an older build of the API would do — the field is then left out.
+  final int? sessionGapMin;
+
   /// The envelope's own `message` — *"No availability set yet …"*. Kept on the
   /// model so the empty state shows the API's words, not a second copy.
   final String? notice;
@@ -113,6 +128,7 @@ class AvailabilityMonth {
     canEdit: canEdit,
     today: today,
     limits: limits,
+    sessionGapMin: sessionGapMin,
     notice: message,
   );
 }

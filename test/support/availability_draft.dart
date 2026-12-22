@@ -12,6 +12,8 @@ const testLimits = RangeLimits(
   stepMinutes: 30,
   maxSlots: 12,
   maxRangeDays: 730,
+  minSessionGapMin: 0,
+  maxSessionGapMin: 120,
 );
 
 /// 07-12-2026, a Monday — the "today" every page-67 rule is judged against.

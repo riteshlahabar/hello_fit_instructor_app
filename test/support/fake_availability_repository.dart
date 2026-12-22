@@ -30,6 +30,10 @@ class FakeAvailabilityRepository implements AvailabilityRepository {
       const ApiFailure(code: 'UNUSED', message: 'not used');
 
   @override
+  Future<ApiResult<void>> saveBreak(int minutes) async =>
+      const ApiSuccess(null);
+
+  @override
   Future<ApiResult<void>> deleteRange(String rangeId) async =>
       const ApiSuccess(null);
 

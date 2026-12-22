@@ -47,6 +47,10 @@ class ApiAvailabilityRepository implements AvailabilityRepository {
       );
 
   @override
+  Future<ApiResult<void>> saveBreak(int minutes) =>
+      _api.patch(_path, body: {'sessionGapMin': minutes});
+
+  @override
   Future<ApiResult<void>> deleteRange(String rangeId) =>
       _api.delete('$_path/ranges/$rangeId');
 

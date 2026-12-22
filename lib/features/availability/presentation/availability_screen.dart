@@ -15,6 +15,7 @@ import 'widgets/availability_form.dart';
 import 'widgets/confirm_remove.dart';
 import 'widgets/month_calendar.dart';
 import 'widgets/saved_ranges.dart';
+import 'widgets/session_break_field.dart';
 
 part 'availability_actions.dart';
 
@@ -102,19 +103,22 @@ class _State extends ConsumerState<AvailabilityScreen>
           onUnblock: (day) => _run(() => _controller.unblock(day.id)),
         ),
       ],
-      if (!data.canEdit)
+      if (!data.canEdit) ...[
         const Padding(
-          padding: EdgeInsets.only(top: 13),
+          padding: EdgeInsets.only(top: 13, bottom: 14),
           child: HFEmptyPanel(
             message:
                 'Your profile must be approved before you can set '
                 'availability.',
           ),
-        )
-      else
+        ),
+        if (data.sessionGapMin case final minutes?)
+          SessionBreakField(text: '$minutes'),
+      ] else
         ...availabilityFormRows(
           draft: _draft,
           errors: _errors,
+          savedBreak: data.sessionGapMin,
           busy: _busy,
           status: _status,
           onPickFrom: () => _edit(
@@ -133,6 +137,8 @@ class _State extends ConsumerState<AvailabilityScreen>
               setState(() => _draft = _draft.withPreset(preset)),
           onWeekday: (weekday) =>
               setState(() => _draft = withWeekdayToggled(_draft, weekday)),
+          onBreak: (typed) =>
+              setState(() => _draft = _draft.copyWith(sessionBreak: typed)),
           onAddSlot: () =>
               setState(() => _draft = withExtraSlot(_draft, data.limits)),
           onRemoveSlot: (index) =>
