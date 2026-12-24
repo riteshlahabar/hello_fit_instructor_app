@@ -45,7 +45,10 @@ void main() {
         tester.view.physicalSize = screen;
         addTearDown(tester.view.reset);
 
-        for (final (i, slide) in IntroSlide.all.indexed) {
+        for (final (i, slide, scale) in [
+          for (final (i, slide) in IntroSlide.all.indexed)
+            for (final scale in [1.0, .8, .62]) (i, slide, scale),
+        ]) {
           await tester.pumpWidget(
             MaterialApp(
               theme: AppTheme.light(),
@@ -63,6 +66,7 @@ void main() {
                           image: slide.image,
                           tagLeft: slide.tagLeft,
                           tagRight: slide.tagRight,
+                          scale: scale,
                         ),
                       ],
                     ),

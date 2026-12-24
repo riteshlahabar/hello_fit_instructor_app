@@ -9,24 +9,36 @@ class IntroArt extends StatelessWidget {
     required this.image,
     required this.tagLeft,
     required this.tagRight,
+    this.scale = 1,
   });
+
+  /// Height at full size.
+  static const height = 300.0;
+
+  /// Where the lowest chin in the four photos ends, at full size.
+  static const _faceFloor = 165.0;
 
   final String image;
   final String tagLeft;
   final String tagRight;
 
+  /// Shrinks the photo and its orbit on a short screen; the tags keep their
+  /// size.
+  final double scale;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 300,
+      width: 270,
+      height: height * scale,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Transform.rotate(
             angle: -0.314,
             child: Container(
-              width: 270,
-              height: 270,
+              width: 270 * scale,
+              height: 270 * scale,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
@@ -37,12 +49,12 @@ class IntroArt extends StatelessWidget {
             ),
           ),
           Container(
-            width: 230,
-            height: 230,
+            width: 230 * scale,
+            height: 230 * scale,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: const Color(0xFFEADDCF),
-              border: Border.all(color: HFColors.soft, width: 10),
+              border: Border.all(color: HFColors.soft, width: 10 * scale),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x265B3D24),
@@ -60,22 +72,29 @@ class IntroArt extends StatelessWidget {
             ),
           ),
           // Every face sits in the upper half of the circle, so both tags stack
-          // at its foot. Anchored to the bottom, they keep clear of the face
-          // on any screen width.
+          // at its foot. The box starts under the lowest chin, so they can
+          // never reach a face: large system text shrinks them to fit instead.
           Positioned(
             left: 0,
             right: 0,
-            bottom: 20,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _tag(Alignment.centerLeft, _FloatTag(label: tagLeft)),
-                const SizedBox(height: 6),
-                _tag(
-                  Alignment.centerRight,
-                  _FloatTag(label: tagRight, dot: true),
+            top: _faceFloor * scale,
+            bottom: 20 - 32 * (1 - scale),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: 270,
+                child: Column(
+                  children: [
+                    _tag(Alignment.centerLeft, _FloatTag(label: tagLeft)),
+                    const SizedBox(height: 6),
+                    _tag(
+                      Alignment.centerRight,
+                      _FloatTag(label: tagRight, dot: true),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],
