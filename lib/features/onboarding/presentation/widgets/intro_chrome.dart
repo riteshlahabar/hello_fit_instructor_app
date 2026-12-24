@@ -46,15 +46,25 @@ class IntroTopLine extends StatelessWidget {
 
 /// `.pagination` — the active dot stretches to a 22px bar.
 class IntroDots extends StatelessWidget {
-  const IntroDots({super.key, required this.count, required this.active});
+  const IntroDots({
+    super.key,
+    required this.count,
+    required this.active,
+    this.compact = false,
+  });
 
   final int count;
   final int active;
 
+  /// Less space above and below, for a short screen.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 23, 0, 19),
+      padding: compact
+          ? const EdgeInsets.symmetric(vertical: 12)
+          : const EdgeInsets.fromLTRB(0, 23, 0, 19),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
