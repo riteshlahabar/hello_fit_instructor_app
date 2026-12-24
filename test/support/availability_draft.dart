@@ -1,7 +1,7 @@
 import 'package:trainer_app/features/availability/domain/availability_month.dart';
 import 'package:trainer_app/features/availability/domain/range_draft.dart';
 
-/// The policy the API reports on the month read: 05:00–22:00, 30-minute
+/// The policy the API reports on the month read: 05:00–22:00, 15-minute
 /// steps, 12 slots, 730 days. Passed into the rules, never held by the draft —
 /// it is `app_settings` policy and must not be copied into the app.
 const testLimits = RangeLimits(
@@ -9,7 +9,7 @@ const testLimits = RangeLimits(
   closeMinute: 22 * 60,
   openTime: '05:00 AM',
   closeTime: '10:00 PM',
-  stepMinutes: 30,
+  stepMinutes: 15,
   maxSlots: 12,
   maxRangeDays: 730,
   minSessionGapMin: 0,

@@ -11,8 +11,9 @@ import 'support/availability_draft.dart';
 import 'support/fake_availability_repository.dart';
 import 'support/refresh_harness.dart';
 
-/// *Break between sessions* on page 67 (client, 22-12-2026): the rule, and
-/// that the page's one save button sends it — alone, or with new hours.
+/// *Gap between slots* on page 67 (client, 22-12-2026, a list in the slots
+/// card since 24-12-2026): the rule, and that the page's one save button sends
+/// it — alone, or with new hours.
 class _BreakRepository extends FakeAvailabilityRepository {
   _BreakRepository({this.saved = 15, this.canEdit = true});
 
@@ -50,32 +51,31 @@ class _BreakRepository extends FakeAvailabilityRepository {
   }
 }
 
-const _label = 'BREAK BETWEEN SESSIONS (MINUTES) *';
+const _label = 'Gap between slots (minutes) *';
 
 void main() {
   group('the rule', () {
-    String? errorOf(String? typed) => draftOn(
+    String? errorOf(int? minutes) => draftOn(
       testToday,
-    ).copyWith(sessionBreak: typed).errors(limits: testLimits).sessionBreak;
+    ).copyWith(sessionBreak: minutes).errors(limits: testLimits).sessionBreak;
 
     test('untouched, 0 and 120 are fine', () {
       expect(errorOf(null), isNull);
-      expect(errorOf('0'), isNull);
-      expect(errorOf('120'), isNull);
+      expect(errorOf(0), isNull);
+      expect(errorOf(120), isNull);
     });
 
-    test('empty and over the limit are named', () {
-      expect(errorOf(''), 'Enter the break between sessions');
+    test('over the limit is named', () {
       expect(
-        errorOf('121'),
-        'Break between sessions must be between 0 and 120 minutes',
+        errorOf(121),
+        'Gap between slots must be between 0 and 120 minutes',
       );
     });
 
     test('only an edited break goes on the wire', () {
       final draft = draftOn(testToday);
       expect(draft.toBody().containsKey('sessionGapMin'), isFalse);
-      expect(draft.copyWith(sessionBreak: '0').toBody()['sessionGapMin'], 0);
+      expect(draft.copyWith(sessionBreak: 0).toBody()['sessionGapMin'], 0);
     });
   });
 
@@ -102,7 +102,20 @@ void main() {
       );
     }
 
-    Finder box(String text) => find.widgetWithText(TextField, text);
+    final list = find.byType(DropdownButton<int>);
+    int? shown(WidgetTester tester) =>
+        tester.widget<DropdownButton<int>>(list).value;
+    List<int?> choices(WidgetTester tester) => [
+      for (final item in tester.widget<DropdownButton<int>>(list).items!)
+        item.value,
+    ];
+
+    Future<void> choose(WidgetTester tester, int minutes) async {
+      await tester.tap(list);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('$minutes').last);
+      await tester.pumpAndSettle();
+    }
 
     Future<void> save(WidgetTester tester) async {
       await tester.tap(find.text('SAVE AVAILABILITY'));
@@ -113,14 +126,16 @@ void main() {
       final repo = _BreakRepository();
       await pump(tester, repo);
       expect(find.text(_label), findsOne);
+      expect(shown(tester), 15);
+      expect(choices(tester), [0, 15, 30, 45, 60]);
 
-      await tester.enterText(box('15'), '30');
+      await choose(tester, 30);
       await save(tester);
 
       expect(repo.breaks, [30]);
       expect(repo.bodies, isEmpty);
-      expect(find.text('Break between sessions saved'), findsOne);
-      expect(box('30'), findsOne);
+      expect(find.text('Gap between slots saved'), findsOne);
+      expect(shown(tester), 30);
 
       // Saved is no longer pending: the next press is about hours again.
       await save(tester);
@@ -128,24 +143,29 @@ void main() {
       expect(find.text('Pick at least one day'), findsOne);
     });
 
-    testWidgets('a wrong break is named beside the field, not sent', (
+    testWidgets('a saved gap outside the list stays, and is not sent', (
       tester,
     ) async {
-      final repo = _BreakRepository();
+      final repo = _BreakRepository(saved: 20);
       await pump(tester, repo);
+      expect(shown(tester), 20);
+      expect(choices(tester), [0, 15, 20, 30, 45, 60]);
 
-      await tester.enterText(box('15'), '500');
+      await tester.tap(find.text('Mo'));
+      await tester.tap(find.text('+ Add slot'));
+      await tester.pumpAndSettle();
       await save(tester);
 
-      expect(find.textContaining('between 0 and 120 minutes'), findsOne);
+      expect(repo.bodies.single.containsKey('sessionGapMin'), isFalse);
       expect(repo.breaks, isEmpty);
+      expect(shown(tester), 20);
     });
 
     testWidgets('with new hours it goes in the one save', (tester) async {
       final repo = _BreakRepository();
       await pump(tester, repo);
 
-      await tester.enterText(box('15'), '0');
+      await choose(tester, 0);
       await tester.tap(find.text('Mo'));
       await tester.tap(find.text('+ Add slot'));
       await tester.pumpAndSettle();
@@ -153,14 +173,15 @@ void main() {
 
       expect(repo.breaks, isEmpty);
       expect(repo.bodies.single['sessionGapMin'], 0);
-      expect(box('0'), findsOne, reason: 'a refused save keeps what was typed');
+      expect(shown(tester), 0, reason: 'a refused save keeps the choice');
     });
 
     testWidgets('a pending trainer sees it read-only', (tester) async {
       await pump(tester, _BreakRepository(canEdit: false));
 
       expect(find.text(_label), findsOne);
-      expect(tester.widget<TextField>(box('15')).enabled, isFalse);
+      expect(shown(tester), 15);
+      expect(tester.widget<DropdownButton<int>>(list).onChanged, isNull);
     });
 
     testWidgets('an older API without the field draws none', (tester) async {

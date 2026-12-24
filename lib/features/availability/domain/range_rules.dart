@@ -26,16 +26,11 @@ DraftErrors draftErrors(
       );
 
 String? _breakError(RangeDraft draft, RangeLimits limits) {
-  final typed = draft.sessionBreak;
-  if (typed == null) return null;
-  if (typed.isEmpty) return 'Enter the break between sessions';
+  final minutes = draft.sessionBreak;
+  if (minutes == null) return null;
 
-  final minutes = int.tryParse(typed);
-  if (minutes == null) {
-    return 'Break between sessions must be a whole number of minutes';
-  }
   if (minutes < limits.minSessionGapMin || minutes > limits.maxSessionGapMin) {
-    return 'Break between sessions must be between '
+    return 'Gap between slots must be between '
         '${limits.minSessionGapMin} and ${limits.maxSessionGapMin} minutes';
   }
 
