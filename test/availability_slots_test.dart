@@ -64,7 +64,7 @@ void main() {
       );
       expect(
         draft.errors(limits: testLimits, today: today).slots[0],
-        contains('30-minute steps'),
+        contains('15-minute steps'),
       );
     });
 
