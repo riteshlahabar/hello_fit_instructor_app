@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'booking_models.dart';
+import 'session_counts.dart';
 
 /// One session inside a page-30 card (client, 27-11-2026).
 ///
@@ -64,6 +65,8 @@ class BookingGroup {
     required this.sessionCount,
     required this.sessionId,
     required this.sessions,
+    this.counts,
+    this.overall,
   });
 
   factory BookingGroup.fromJson(Map<String, dynamic> json) {
@@ -100,6 +103,8 @@ class BookingGroup {
       sessionCount: (json['sessionCount'] as num?)?.toInt() ?? sessions.length,
       sessionId: json['sessionId'] as String? ?? '',
       sessions: sessions,
+      counts: SessionCounts.maybeFromJson(json['sessionCounts']),
+      overall: BookingOverall.maybeFromJson(json['overall']),
     );
   }
 
@@ -120,5 +125,11 @@ class BookingGroup {
   final String sessionId;
   final List<BookingGroupSession> sessions;
 
-  bool get isPackage => sessionCount > 1;
+  /// Over the whole booking, not only the rows this tab matched. Both are
+  /// null from an API older than 24-12-2026, and the card draws as it did.
+  final SessionCounts? counts;
+  final BookingOverall? overall;
+
+  /// More than one session on the booking, even if this tab matched one.
+  bool get isPackage => sessionCount > 1 || (counts?.total ?? 0) > 1;
 }
