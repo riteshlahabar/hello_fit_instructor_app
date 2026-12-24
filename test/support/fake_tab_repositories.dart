@@ -28,12 +28,18 @@ import 'fake_training_repository.dart';
 ///
 /// So this is the whole set, in one place: a widget test that pumps the shell
 /// spreads `tabOverrides` and is done.
-List<Override> get tabOverrides => [
+List<Override> get tabOverrides => tabOverridesWith();
+
+/// The same with bookings of the test's own: Riverpod refuses a second
+/// override of one provider in the same scope.
+List<Override> tabOverridesWith({
+  BookingsRepository bookings = const FakeBookingsRepository(),
+}) => [
   profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
   dashboardRepositoryProvider.overrideWithValue(
     const DesignDashboardRepository(),
   ),
-  bookingsRepositoryProvider.overrideWithValue(const FakeBookingsRepository()),
+  bookingsRepositoryProvider.overrideWithValue(bookings),
   clientsRepositoryProvider.overrideWithValue(const FakeClientsRepository()),
   earningsRepositoryProvider.overrideWithValue(const FakeEarningsRepository()),
   availabilityRepositoryProvider.overrideWithValue(

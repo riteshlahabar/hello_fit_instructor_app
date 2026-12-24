@@ -12,7 +12,6 @@ import 'package:trainer_app/core/storage/token_store.dart';
 import 'package:trainer_app/core/theme/app_theme.dart';
 import 'package:trainer_app/features/auth/data/auth_providers.dart';
 import 'package:trainer_app/features/auth/domain/auth_repository.dart';
-import 'package:trainer_app/features/bookings/data/bookings_providers.dart';
 import 'package:trainer_app/features/bookings/data/end_reminder_providers.dart';
 import 'package:trainer_app/features/bookings/domain/booking_models.dart';
 import 'package:trainer_app/features/bookings/domain/booking_request.dart';
@@ -130,8 +129,7 @@ class ReminderApp {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
-          ...tabOverrides,
-          bookingsRepositoryProvider.overrideWithValue(api),
+          ...tabOverridesWith(bookings: api),
           authRepositoryProvider.overrideWithValue(_Auth(signedIn)),
           landingRouteProvider.overrideWith((ref) async => landing),
           tokenStoreProvider.overrideWithValue(store),

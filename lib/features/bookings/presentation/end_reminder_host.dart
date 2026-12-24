@@ -101,13 +101,17 @@ class _EndReminderHostState extends ConsumerState<EndReminderHost>
   }
 
   /// Several signals in one frame are one look, taken once the frame is done.
+  /// Not sooner: on a page change the old page is still on the navigator until
+  /// then, and a popup opened over it would be removed with it.
   void _lookSoon() {
     if (_queued) return;
     _queued = true;
-    scheduleMicrotask(() {
-      _queued = false;
-      if (mounted) _look();
-    });
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _queued = false;
+        if (mounted) _look();
+      })
+      ..ensureVisualUpdate();
   }
 
   void _look() {

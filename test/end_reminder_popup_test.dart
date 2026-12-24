@@ -13,7 +13,7 @@ void main() {
   final popup = find.byType(OpenSessionDialog);
 
   ReminderApp app(WidgetTester tester, {MemoryStore? store}) {
-    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     return ReminderApp(tester, FakeOpenSessions(), store ?? MemoryStore());
