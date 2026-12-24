@@ -7,16 +7,15 @@ import '../../data/bookings_providers.dart';
 import '../../domain/booking_request.dart';
 import 'booking_close_steps.dart';
 
-/// Page 32's close-out card — **Completed** and **Cancel** (client,
-/// 23-11-2026), in place of the read-only note block that used to sit here.
+/// Page 32's session card — **Start session**, then **End session** (client,
+/// 24-12-2026), and **Cancel** (client, 23-11-2026).
 ///
-/// Both answers are given on this screen rather than a new one: nothing in
-/// the PDF or the HTML pack describes a completion screen, and an invented
+/// Every answer is given on this screen rather than a new one: an invented
 /// page is exactly what rule 2 forbids. So each button opens its own step in
-/// place — the code boxes for a completion, the reason list for a
-/// cancellation — and the card returns to the two buttons if the trainer
-/// backs out. The steps themselves are in `booking_close_steps.dart`.
-enum _Step { choose, completing, cancelling }
+/// place — the OTP boxes to start or end, the reason list for a cancellation —
+/// and the card returns to the buttons if the trainer backs out. The steps
+/// themselves are in `booking_close_steps.dart`.
+enum _Step { choose, starting, ending, cancelling }
 
 class BookingCloseActions extends ConsumerStatefulWidget {
   const BookingCloseActions({
@@ -49,20 +48,25 @@ class _State extends ConsumerState<BookingCloseActions> {
   void _to(_Step step) => setState(() {
     _step = step;
     _status = '';
+    _code = '';
   });
 
-  Future<void> _complete() async {
+  bool get _starting => _step == _Step.starting;
+  String get _otpName => _starting ? 'Start OTP' : 'End OTP';
+
+  Future<void> _submitOtp() async {
     if (_busy) return;
 
     if (_code.length != 4) {
-      setState(() => _status = 'Enter the four-digit code from the client.');
+      setState(() => _status = 'Enter the four-digit $_otpName.');
       return;
     }
 
+    final sessions = ref.read(sessionCloseControllerProvider.notifier);
     await _send(
-      () => ref
-          .read(sessionCloseControllerProvider.notifier)
-          .complete(widget.sessionId, otp: _code),
+      () => _starting
+          ? sessions.start(widget.sessionId, otp: _code)
+          : sessions.complete(widget.sessionId, otp: _code),
     );
   }
 
@@ -93,8 +97,9 @@ class _State extends ConsumerState<BookingCloseActions> {
   }
 
   /// A success needs no navigation: the controller invalidates the detail
-  /// provider, the screen rebuilds on the new status, and this card goes with
-  /// it because the server stops offering either button.
+  /// provider and the screen rebuilds on the new status. After a start the card
+  /// is back on its buttons, now offering End session; after an end or a
+  /// cancellation it goes, because the server offers nothing more.
   Future<void> _send(Future<ApiResult<void>> Function() call) async {
     setState(() {
       _busy = true;
@@ -106,11 +111,14 @@ class _State extends ConsumerState<BookingCloseActions> {
 
     switch (result) {
       case ApiSuccess():
-        setState(() => _busy = false);
+        _busy = false;
+        _to(_Step.choose);
       case ApiFailure(:final code, :final message, :final details):
         setState(() {
           _busy = false;
-          _status = envelopeMessage(code, message, details);
+          _status = code == ApiErrorCode.rateLimited
+              ? 'Too many tries. Please wait 15 minutes.'
+              : envelopeMessage(code, message, details);
         });
     }
   }
@@ -123,26 +131,36 @@ class _State extends ConsumerState<BookingCloseActions> {
       children: [
         HFSectionHead(
           title: switch (_step) {
-            _Step.choose => 'Close this booking',
-            _Step.completing => 'Confirm the session happened',
+            _Step.choose =>
+              widget.detail.canComplete
+                  ? 'End this session'
+                  : widget.detail.canStart
+                  ? 'Start this session'
+                  : 'Close this booking',
+            _Step.starting => 'Start this session',
+            _Step.ending => 'End this session',
             _Step.cancelling => 'Why was this session not delivered?',
           },
         ),
         switch (_step) {
           _Step.choose => CloseChoices(
-            canComplete: widget.detail.canComplete,
+            canStart: widget.detail.canStart,
+            canEnd: widget.detail.canComplete,
             canCancel: widget.detail.canCancel,
-            onComplete: () => _to(_Step.completing),
+            onStart: () => _to(_Step.starting),
+            onEnd: () => _to(_Step.ending),
             onCancel: () => _to(_Step.cancelling),
           ),
-          _Step.completing => CompleteStep(
+          _Step.starting || _Step.ending => OtpStep(
+            label: '$_otpName from the client',
+            confirmLabel: _starting ? 'Start session' : 'End session',
             busy: _busy,
             onCode: (value) => setState(() {
               _code = value;
               _status = '';
             }),
             onBack: () => _to(_Step.choose),
-            onConfirm: _complete,
+            onConfirm: _submitOtp,
           ),
           _Step.cancelling => CancelStep(
             busy: _busy,

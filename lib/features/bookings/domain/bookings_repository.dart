@@ -19,8 +19,11 @@ abstract interface class BookingsRepository {
     String? message,
   });
 
-  /// Page 32's Completed button. [otp] is the four digits the client reads
-  /// off their own app — the proof the two of them met.
+  /// Page 32's Start session button. [otp] is the client's Start OTP.
+  Future<ApiResult<void>> start(String sessionId, {required String otp});
+
+  /// Page 32's End session button. [otp] is the client's End OTP, which they
+  /// are shown only once the session has started.
   Future<ApiResult<void>> complete(String sessionId, {required String otp});
 
   /// Page 32's Cancel button. [clientAbsent] is the one branch that changes

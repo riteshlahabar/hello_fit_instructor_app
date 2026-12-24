@@ -107,13 +107,16 @@ final requestControllerProvider = NotifierProvider<RequestController, void>(
   RequestController.new,
 );
 
-/// Page 32's two buttons (client, 23-11-2026). Separate from
-/// [RequestController] because these close a session rather than answer an
+/// Page 32's Start session, End session and Cancel. Separate from
+/// [RequestController] because these move a session rather than answer an
 /// offer, and they invalidate one reader more: the earnings tab, which the
 /// completion has just added a row to.
 class SessionCloseController extends Notifier<void> {
   @override
   void build() {}
+
+  Future<ApiResult<void>> start(String sessionId, {required String otp}) =>
+      _close(sessionId, () => _repo.start(sessionId, otp: otp));
 
   Future<ApiResult<void>> complete(String sessionId, {required String otp}) =>
       _close(sessionId, () => _repo.complete(sessionId, otp: otp));
