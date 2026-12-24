@@ -19,8 +19,8 @@ import 'widgets/wizard_scaffold.dart';
 /// compulsory and the other is hidden; the server clears it, so switching
 /// cannot leave a stale account number behind.
 ///
-/// The number is write-only: the API returns `••••6789`, never the account,
-/// so an existing account shows masked and must be retyped to change.
+/// The number on file shows in full at the top (client, 24-12-2026). The field
+/// starts empty, so changing any bank detail means typing the number again.
 class BankAccountScreen extends ConsumerStatefulWidget {
   const BankAccountScreen({super.key, this.inWizard = true});
 
@@ -44,7 +44,7 @@ class _State extends ConsumerState<BankAccountScreen> {
   String _type = 'SAVINGS';
   final _errors = <String, String>{};
   String _status = '';
-  String? _existingMask;
+  String? _onFile;
   bool _busy = false;
   bool _loaded = false;
 
@@ -67,14 +67,14 @@ class _State extends ConsumerState<BankAccountScreen> {
   ///
   /// The fields are seeded **once**, on the first successful read: a pull must
   /// never throw away what the trainer has half typed. After that a refresh
-  /// updates only the masked number on file, which is the one thing on this
+  /// updates only the number on file, which is the one thing on this
   /// screen the server owns.
   Future<void> _load() async {
     final result = await ref.read(profileRepositoryProvider).loadBankAccount();
     if (!mounted) return;
     if (result case ApiSuccess(:final data) when data != null) {
       setState(() {
-        _existingMask = data.accountNumberMasked;
+        _onFile = data.numberOnFile;
         if (_loaded) return;
         _loaded = true;
         _method = data.payoutMethod;
@@ -153,8 +153,8 @@ class _State extends ConsumerState<BankAccountScreen> {
       children: [
         // Only meaningful alongside the bank side — a UPI payout has no
         // account number to have on file.
-        if (_existingMask != null && _method == 'BANK')
-          BankAccountOnFile(mask: _existingMask!),
+        if (_onFile != null && _method == 'BANK')
+          BankAccountOnFile(number: _onFile!),
         const WizardSectionLabel('HOW YOU WANT TO BE PAID'),
         PayoutMethodRadio(
           value: _method,
