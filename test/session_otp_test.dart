@@ -72,7 +72,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          ...tabOverrides,
           bookingsRepositoryProvider.overrideWithValue(session),
         ],
         child: const MaterialApp(home: BookingDetailScreen(sessionId: 's1')),
