@@ -9,6 +9,9 @@ mixin _AvailabilityActions on ConsumerState<AvailabilityScreen> {
   bool _busy = false;
   String _status = '';
 
+  /// Why `+ Add slot` added nothing. Gone with the next change to the draft.
+  String? _addProblem;
+
   AvailabilityController get _controller =>
       ref.read(availabilityControllerProvider.notifier);
 
@@ -24,20 +27,34 @@ mixin _AvailabilityActions on ConsumerState<AvailabilityScreen> {
   Future<void> _edit(Future<RangeDraft?> Function() edit) async {
     final next = await edit();
     if (next == null || !mounted) return;
-    setState(() => _draft = next);
+    _change(next);
+  }
+
+  void _change(RangeDraft next) => setState(() {
+    _draft = next;
+    _addProblem = null;
+  });
+
+  void _addSlot(AvailabilityMonth data) {
+    final gap = _draft.sessionBreak ?? data.sessionGapMin ?? 0;
+    final (:slot, :problem) = nextSlot(_draft, data.limits, gap);
+    if (slot == null) return setState(() => _addProblem = problem);
+    _change(_draft.copyWith(slots: [..._draft.slots, slot]));
   }
 
   Future<void> _save(AvailabilityMonth data) async {
     final errors = _draft.errors(limits: data.limits, today: data.today);
     setState(() {
       _errors = errors;
+      _addProblem = null;
       _status = '';
     });
     if (errors.isNotEmpty) return;
 
     setState(() => _busy = true);
-    final result = _draft.isBreakOnly
-        ? await _controller.saveBreak(int.parse(_draft.sessionBreak!))
+    final gapOnly = _draft.isBreakOnly;
+    final result = gapOnly
+        ? await _controller.saveBreak(_draft.sessionBreak!)
         : await _controller.save(_draft);
     if (!mounted) return;
 
@@ -46,11 +63,13 @@ mixin _AvailabilityActions on ConsumerState<AvailabilityScreen> {
       switch (result) {
         case ApiSuccess(:final message):
           // A fresh draft, so a second press cannot add the same range twice.
-          _draft = _draft.isBreakOnly
+          _draft = gapOnly
               ? _draft.withoutBreak()
               : const RangeDraft().withFromDate(data.today ?? DateTime.now());
           _errors = const DraftErrors();
-          _status = message ?? 'Availability saved';
+          _status = gapOnly
+              ? 'Gap between slots saved'
+              : message ?? 'Availability saved';
         case ApiFailure(:final message):
           _status = message;
       }

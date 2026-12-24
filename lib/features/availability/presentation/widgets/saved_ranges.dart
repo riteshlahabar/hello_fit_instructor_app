@@ -14,12 +14,16 @@ class SavedRanges extends StatelessWidget {
   const SavedRanges({
     super.key,
     required this.ranges,
+    required this.gap,
     required this.canEdit,
     required this.busy,
     required this.onDelete,
   });
 
   final List<AvailabilityRange> ranges;
+
+  /// The trainer's one gap, in force on every range. Null from an older API.
+  final int? gap;
   final bool canEdit;
   final bool busy;
   final ValueChanged<AvailabilityRange> onDelete;
@@ -27,7 +31,16 @@ class SavedRanges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (gap case final minutes?)
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              'Gap between slots: $minutes min',
+              style: const TextStyle(fontSize: 10, color: HFColors.muted),
+            ),
+          ),
         for (final range in ranges)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
