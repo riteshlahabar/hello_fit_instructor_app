@@ -59,16 +59,35 @@ class IntroArt extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(left: 0, top: 60, child: _FloatTag(label: tagLeft)),
+          // Every face sits in the upper half of the circle, so both tags stack
+          // at its foot. Anchored to the bottom, they keep clear of the face
+          // on any screen width.
           Positioned(
+            left: 0,
             right: 0,
-            bottom: 40,
-            child: _FloatTag(label: tagRight, dot: true),
+            bottom: 20,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _tag(Alignment.centerLeft, _FloatTag(label: tagLeft)),
+                const SizedBox(height: 6),
+                _tag(
+                  Alignment.centerRight,
+                  _FloatTag(label: tagRight, dot: true),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  /// Shrinks a tag only when large system text would push it off the screen.
+  Widget _tag(Alignment side, Widget tag) => Align(
+    alignment: side,
+    child: FittedBox(fit: BoxFit.scaleDown, child: tag),
+  );
 }
 
 /// `.float-tag`
