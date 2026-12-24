@@ -64,11 +64,11 @@ class RangeDraft {
   final Set<int> weekdays;
   final List<DraftSlot> slots;
 
-  /// The break between sessions as typed, in minutes. Null until the trainer
-  /// edits it, so a save never writes back a value they did not touch.
-  final String? sessionBreak;
+  /// The gap between slots as chosen, in minutes. Null until the trainer
+  /// changes it, so a save never writes back a value they did not touch.
+  final int? sessionBreak;
 
-  /// The break was edited and no hours were started: only the break is saved.
+  /// The gap was changed and no hours were started: only the gap is saved.
   /// A range save always adds hours, so it cannot carry this change alone.
   bool get isBreakOnly =>
       sessionBreak != null && weekdays.isEmpty && slots.isEmpty;
@@ -79,7 +79,7 @@ class RangeDraft {
     RangePreset? preset,
     Set<int>? weekdays,
     List<DraftSlot>? slots,
-    String? sessionBreak,
+    int? sessionBreak,
   }) => RangeDraft(
     fromDate: fromDate ?? this.fromDate,
     toDate: toDate ?? this.toDate,
@@ -89,7 +89,7 @@ class RangeDraft {
     sessionBreak: sessionBreak ?? this.sessionBreak,
   );
 
-  /// The same draft with the break saved and no longer pending.
+  /// The same draft with the gap saved and no longer pending.
   RangeDraft withoutBreak() => RangeDraft(
     fromDate: fromDate,
     toDate: toDate,
@@ -142,6 +142,6 @@ class RangeDraft {
     'toDate': formatDdMmYyyy(toDate!),
     'weekdays': (weekdays.toList()..sort()),
     'slots': slots.map((slot) => slot.toJson()).toList(),
-    if (sessionBreak case final minutes?) 'sessionGapMin': int.parse(minutes),
+    'sessionGapMin': ?sessionBreak,
   };
 }

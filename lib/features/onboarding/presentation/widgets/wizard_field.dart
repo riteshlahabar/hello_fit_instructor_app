@@ -121,7 +121,9 @@ class WizardDropdown<T> extends StatelessWidget {
 
   final T? value;
   final Map<T, String> items;
-  final ValueChanged<T?> onChanged;
+
+  /// Null draws the box read-only, like a disabled [WizardInput].
+  final ValueChanged<T?>? onChanged;
   final String? hint;
 
   @override
@@ -142,12 +144,13 @@ class WizardDropdown<T> extends StatelessWidget {
       ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: onChanged == null ? HFColors.soft : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 14,
         ),
         enabledBorder: WizardInput._border(_fieldBorder),
+        disabledBorder: WizardInput._border(_fieldBorder),
         focusedBorder: WizardInput._border(HFColors.primary, width: 1.5),
       ),
       items: [

@@ -10,12 +10,13 @@ import '../domain/availability_models.dart';
 import '../domain/availability_month.dart';
 import '../domain/range_draft.dart';
 import '../domain/range_rules.dart';
+import '../domain/slot_gap.dart';
 import 'draft_editing.dart';
 import 'widgets/availability_form.dart';
 import 'widgets/confirm_remove.dart';
 import 'widgets/month_calendar.dart';
 import 'widgets/saved_ranges.dart';
-import 'widgets/session_break_field.dart';
+import 'widgets/slot_gap_field.dart';
 
 part 'availability_actions.dart';
 
@@ -89,6 +90,7 @@ class _State extends ConsumerState<AvailabilityScreen>
         const HFSectionHead(title: 'Saved ranges'),
         SavedRanges(
           ranges: data.ranges,
+          gap: data.sessionGapMin,
           canEdit: data.canEdit,
           busy: _busy,
           onDelete: _remove,
@@ -113,12 +115,14 @@ class _State extends ConsumerState<AvailabilityScreen>
           ),
         ),
         if (data.sessionGapMin case final minutes?)
-          SessionBreakField(text: '$minutes'),
+          SlotGapField(saved: minutes, chosen: minutes, limits: data.limits),
       ] else
         ...availabilityFormRows(
           draft: _draft,
           errors: _errors,
-          savedBreak: data.sessionGapMin,
+          limits: data.limits,
+          savedGap: data.sessionGapMin,
+          addProblem: _addProblem,
           busy: _busy,
           status: _status,
           onPickFrom: () => _edit(
@@ -133,16 +137,11 @@ class _State extends ConsumerState<AvailabilityScreen>
               isFrom: false,
             ),
           ),
-          onPreset: (preset) =>
-              setState(() => _draft = _draft.withPreset(preset)),
-          onWeekday: (weekday) =>
-              setState(() => _draft = withWeekdayToggled(_draft, weekday)),
-          onBreak: (typed) =>
-              setState(() => _draft = _draft.copyWith(sessionBreak: typed)),
-          onAddSlot: () =>
-              setState(() => _draft = withExtraSlot(_draft, data.limits)),
-          onRemoveSlot: (index) =>
-              setState(() => _draft = withoutSlot(_draft, index)),
+          onPreset: (preset) => _change(_draft.withPreset(preset)),
+          onWeekday: (weekday) => _change(withWeekdayToggled(_draft, weekday)),
+          onGap: (minutes) => _change(_draft.copyWith(sessionBreak: minutes)),
+          onAddSlot: () => _addSlot(data),
+          onRemoveSlot: (index) => _change(withoutSlot(_draft, index)),
           onEditSlot: (index, isStart) => _edit(
             () => pickSlotTime(
               context,

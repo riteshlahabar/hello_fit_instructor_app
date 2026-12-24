@@ -66,20 +66,6 @@ Future<RangeDraft?> pickSlotTime(
   return draft.copyWith(slots: slots);
 }
 
-/// `+ Add slot`. 09:00–12:00 is the design's own sample row, clamped into the
-/// window the API reports so a first press cannot produce a refusal.
-RangeDraft withExtraSlot(RangeDraft draft, RangeLimits limits) {
-  final start = 9 * 60 < limits.openMinute ? limits.openMinute : 9 * 60;
-  final end = 12 * 60 > limits.closeMinute ? limits.closeMinute : 12 * 60;
-
-  return draft.copyWith(
-    slots: [
-      ...draft.slots,
-      DraftSlot(startMinute: start, endMinute: end),
-    ],
-  );
-}
-
 RangeDraft withoutSlot(RangeDraft draft, int index) =>
     draft.copyWith(slots: [...draft.slots]..removeAt(index));
 

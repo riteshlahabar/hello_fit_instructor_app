@@ -4,13 +4,16 @@ import '../../../../core/dates/app_clock.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/hf_card.dart';
 import '../../domain/range_draft.dart';
+import '../../domain/slot_gap.dart';
 
-/// `.slots` — the time-slot card: `＋ Add slot`, one `[start] to [end] ×` row
-/// per band, the row's own message under it.
+/// `.slots` — the time-slot card: `＋ Add slot`, the gap between slots, one
+/// `[start] to [end] ×` row per band, the row's own message under it.
 class SlotRows extends StatelessWidget {
   const SlotRows({
     super.key,
     required this.slots,
+    required this.gap,
+    required this.gapField,
     required this.errors,
     required this.enabled,
     required this.onAdd,
@@ -19,6 +22,12 @@ class SlotRows extends StatelessWidget {
   });
 
   final List<DraftSlot> slots;
+
+  /// Minutes to keep between two slots; closer ones get a warning.
+  final int gap;
+
+  /// The gap's own control. Null when the API is too old to send a gap.
+  final Widget? gapField;
 
   /// Keyed by row index — [DraftErrors.slots].
   final Map<int, String> errors;
@@ -31,6 +40,8 @@ class SlotRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final closeRows = closeSlotRows(slots, gap);
+
     return HFCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,6 +56,10 @@ class SlotRows extends StatelessWidget {
               _AddButton(onTap: enabled ? onAdd : null),
             ],
           ),
+          if (gapField case final field?) ...[
+            const SizedBox(height: 11),
+            field,
+          ],
           for (final (index, slot) in slots.indexed) ...[
             const SizedBox(height: 9),
             Row(
@@ -85,8 +100,34 @@ class SlotRows extends StatelessWidget {
                   style: const TextStyle(fontSize: 10, color: HFColors.primary),
                 ),
               ),
+            if (closeRows.contains(index)) _CloseWarning(gap: gap),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A warning, not a refusal: the save still goes through.
+class _CloseWarning extends StatelessWidget {
+  const _CloseWarning({required this.gap});
+
+  final int gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: HFColors.tileWarnBg,
+        borderRadius: BorderRadius.circular(HFRadius.symbol),
+      ),
+      child: Text(
+        'Less than $gap min between these slots. If one is booked, the other '
+        'will not be offered.',
+        style: const TextStyle(fontSize: 10, color: HFColors.tileWarnInk),
       ),
     );
   }
