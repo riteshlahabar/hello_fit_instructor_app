@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/navigation/popup_watch.dart';
 import '../features/auth/data/auth_providers.dart';
 import '../features/auth/domain/auth_attempt.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -34,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: _AuthListenable(ref),
+    observers: [ref.watch(popupWatchProvider)],
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final location = state.matchedLocation;

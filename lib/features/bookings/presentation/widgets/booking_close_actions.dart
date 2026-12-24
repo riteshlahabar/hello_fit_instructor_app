@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/widgets/hf_card.dart';
 import '../../data/bookings_providers.dart';
+import '../../data/end_reminder_providers.dart';
 import '../../domain/booking_request.dart';
 import 'booking_close_steps.dart';
 
@@ -33,6 +34,7 @@ class BookingCloseActions extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<BookingCloseActions> {
   final _note = TextEditingController();
+  late final ValueNotifier<bool> _endStep;
   _Step _step = _Step.choose;
   String _code = '';
   String? _reason;
@@ -40,16 +42,26 @@ class _State extends ConsumerState<BookingCloseActions> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _endStep = ref.read(endStepOpenProvider);
+  }
+
+  @override
   void dispose() {
+    _endStep.value = false;
     _note.dispose();
     super.dispose();
   }
 
-  void _to(_Step step) => setState(() {
-    _step = step;
-    _status = '';
-    _code = '';
-  });
+  void _to(_Step step) {
+    _endStep.value = step == _Step.ending;
+    setState(() {
+      _step = step;
+      _status = '';
+      _code = '';
+    });
+  }
 
   bool get _starting => _step == _Step.starting;
   String get _otpName => _starting ? 'Start OTP' : 'End OTP';

@@ -38,6 +38,7 @@ class PushService {
   /// Safe to call again on a later sign-in: every listener is replaced, never
   /// stacked, so a second login does not deliver each message twice.
   Future<void> start() async {
+    await _listenForTaps();
     await _tokens.requestPermission();
 
     final token = await _tokens.current();
@@ -48,7 +49,10 @@ class PushService {
 
     await _foreground?.cancel();
     _foreground = FirebaseMessaging.onMessage.listen(_messages.add);
+  }
 
+  /// First of all, so that a tap does not wait for the token to be sent.
+  Future<void> _listenForTaps() async {
     await _opened?.cancel();
     _opened = FirebaseMessaging.onMessageOpenedApp.listen(_onOpened);
 

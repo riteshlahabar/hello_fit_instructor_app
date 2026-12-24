@@ -43,6 +43,28 @@ String formatDdMmYyyyHms(DateTime at) {
       '${_pad(ist.hour)}:${_pad(ist.minute)}:${_pad(ist.second)}';
 }
 
+/// Reads `24-12-2026 08:30:00` off the API, an IST wall clock, as the instant
+/// it names. Null for anything else.
+DateTime? parseApiDateTime(Object? value) {
+  if (value is! String) return null;
+
+  final match = RegExp(
+    r'^(\d{2}-\d{2}-\d{4}) (\d{2}):(\d{2}):(\d{2})$',
+  ).firstMatch(value.trim());
+  final day = parseApiDate(match?.group(1));
+  if (match == null || day == null) return null;
+
+  int part(int group) => int.parse(match.group(group)!);
+  return DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+    part(2),
+    part(3),
+    part(4),
+  ).subtract(_istOffset);
+}
+
 /// Reads a date off the API: `dd-mm-yyyy` first, ISO as the fallback.
 ///
 /// Null for anything else, including an impossible day — `DateTime(1991, 2, 31)`

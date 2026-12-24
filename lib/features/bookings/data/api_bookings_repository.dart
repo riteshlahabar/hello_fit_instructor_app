@@ -4,6 +4,7 @@ import '../domain/booking_group.dart';
 import '../domain/booking_models.dart';
 import '../domain/booking_request.dart';
 import '../domain/bookings_repository.dart';
+import '../domain/open_session.dart';
 
 /// Talks to `/app/instructor/bookings` and `/app/instructor/requests`.
 class ApiBookingsRepository implements BookingsRepository {
@@ -80,6 +81,38 @@ class ApiBookingsRepository implements BookingsRepository {
       _ => const <BookingRequest>[],
     },
   );
+
+  /// The interval rides in `meta`, beside the rows.
+  @override
+  Future<ApiResult<OpenSessions>> openSessions() async {
+    final result = await _api.get<List<OpenSession>>(
+      '/app/instructor/bookings/open',
+      parse: (data) => [
+        if (data case final List<dynamic> list)
+          for (final row in list.whereType<Map<String, dynamic>>())
+            ?OpenSession.fromJson(row),
+      ],
+    );
+
+    return switch (result) {
+      ApiSuccess(:final data, :final meta) => ApiSuccess(
+        OpenSessions(
+          rows: data,
+          remindEvery: switch (meta?['remindEveryMin']) {
+            final num minutes when minutes >= 1 => Duration(
+              minutes: minutes.toInt(),
+            ),
+            _ => OpenSessions.empty.remindEvery,
+          },
+        ),
+      ),
+      ApiFailure(:final code, :final message, :final statusCode) => ApiFailure(
+        code: code,
+        message: message,
+        statusCode: statusCode,
+      ),
+    };
+  }
 
   @override
   Future<ApiResult<void>> accept(String requestId, {String? note}) => _api.post(
