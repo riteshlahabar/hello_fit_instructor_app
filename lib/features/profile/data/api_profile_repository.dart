@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show MultipartFile;
+
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../domain/bank_account.dart';
@@ -64,7 +66,7 @@ class ApiProfileRepository implements ProfileRepository {
     String? expiryDate,
   }) => _api.upload(
     '/app/instructor/documents',
-    filePath: filePath,
+    file: () => MultipartFile.fromFile(filePath),
     fields: {
       'docType': docType,
       if (number != null && number.isNotEmpty) 'number': number,

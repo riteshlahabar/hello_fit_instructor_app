@@ -114,10 +114,9 @@ class ApiClient {
   }) => _send(() => _dio.delete(path), parse);
 
   /// Multipart POST — the file rides as `file`, the rest as form fields.
-  /// `POST /app/instructor/documents` is the only caller so far.
   Future<ApiResult<T>> upload<T>(
     String path, {
-    required String filePath,
+    required Future<MultipartFile> Function() file,
     required Map<String, dynamic> fields,
     T Function(dynamic data)? parse,
   }) {
@@ -126,10 +125,7 @@ class ApiClient {
     // body that has already been consumed.
     Future<Response<dynamic>> post() async => _dio.post(
       path,
-      data: FormData.fromMap({
-        ...fields,
-        'file': await MultipartFile.fromFile(filePath),
-      }),
+      data: FormData.fromMap({...fields, 'file': await file()}),
     );
     return _send(post, parse);
   }
