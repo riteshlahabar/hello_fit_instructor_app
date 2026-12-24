@@ -15,9 +15,11 @@ import 'package:trainer_app/features/earnings/data/earnings_providers.dart';
 import 'package:trainer_app/features/earnings/domain/earnings_models.dart';
 import 'package:trainer_app/features/earnings/domain/earnings_repository.dart';
 import 'package:trainer_app/features/profile/data/profile_providers.dart';
+import 'package:trainer_app/features/training/data/training_providers.dart';
 
 import 'fake_availability_repository.dart';
 import 'fake_profile_repository.dart';
+import 'fake_training_repository.dart';
 
 /// The shell builds all five tabs through an `IndexedStack`, so every tab's
 /// repository is read even while Home is showing. Any one of them left on the
@@ -36,6 +38,7 @@ List<Override> get tabOverrides => [
   availabilityRepositoryProvider.overrideWithValue(
     const FakeAvailabilityRepository(),
   ),
+  trainingRepositoryProvider.overrideWithValue(FakeTrainingRepository()),
 ];
 
 class FakeBookingsRepository implements BookingsRepository {

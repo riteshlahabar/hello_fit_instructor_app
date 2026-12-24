@@ -78,6 +78,7 @@ abstract final class ApiErrorCode {
   static const otpAttemptsExceeded = 'OTP_ATTEMPTS_EXCEEDED';
   static const accountSuspended = 'ACCOUNT_SUSPENDED';
   static const rateLimited = 'RATE_LIMITED';
+  static const trainingQuestionsChanged = 'TRAINING_QUESTIONS_CHANGED';
   static const network = 'NETWORK_ERROR';
   static const unknown = 'INTERNAL_ERROR';
 }
