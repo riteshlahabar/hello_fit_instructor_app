@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,12 +9,11 @@ import '../../../core/widgets/hf_primary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../onboarding/presentation/widgets/personal_extras_section.dart';
 import '../../onboarding/presentation/widgets/service_areas_section.dart';
-import '../../onboarding/presentation/widgets/photo_picker_row.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
 import '../data/profile_providers.dart';
-import '../domain/upload_rules.dart';
 import 'widgets/edit_profile_fields.dart';
 import 'widgets/edit_profile_form.dart';
+import 'widgets/edit_profile_photo.dart';
 
 /// Page 66 — Edit Profile, reached from the profile tab.
 ///
@@ -39,7 +36,6 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<EditProfileScreen> {
   final _form = EditProfileForm();
-  File? _photo;
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
@@ -67,24 +63,6 @@ class _State extends ConsumerState<EditProfileScreen> {
       lastDate: DateTime(now.year - 16),
     );
     if (picked != null) setState(() => _form.dob = picked);
-  }
-
-  Future<void> _uploadPhoto(String path) async {
-    setState(() {
-      _photo = File(path);
-      _busy = true;
-    });
-    final result = await ref
-        .read(profileControllerProvider.notifier)
-        .uploadDocument(filePath: path, docType: 'PHOTO');
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _status = switch (result) {
-        ApiSuccess() => 'Photo updated',
-        ApiFailure(:final message) => message,
-      };
-    });
   }
 
   /// The trainer's own login number — shown in the form, and the one number
@@ -120,7 +98,7 @@ class _State extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(profileControllerProvider).value;
+    ref.watch(profileControllerProvider);
     _prefill();
 
     return WizardScaffold(
@@ -134,11 +112,9 @@ class _State extends ConsumerState<EditProfileScreen> {
       onBack: context.canPop() ? context.pop : null,
       children: [
         const WizardSectionLabel('PROFILE PHOTO'),
-        PhotoPickerRow(
-          file: _photo,
+        EditProfilePhoto(
           busy: _busy,
-          onPicked: _uploadPhoto,
-          rules: profile?.onboarding.uploads ?? const UploadRules(),
+          onBusy: (v) => setState(() => _busy = v),
         ),
         ...basicFields(
           c: _form.c,

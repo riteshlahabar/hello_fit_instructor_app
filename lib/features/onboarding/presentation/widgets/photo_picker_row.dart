@@ -19,6 +19,9 @@ class PhotoPickerRow extends StatelessWidget {
     required this.onPicked,
     required this.rules,
     this.file,
+    this.photoUrl,
+    this.message,
+    this.failed = false,
     this.busy = false,
   });
 
@@ -28,6 +31,14 @@ class PhotoPickerRow extends StatelessWidget {
   final UploadRules rules;
 
   final File? file;
+
+  /// The photo already on the profile, drawn when no [file] is picked.
+  final String? photoUrl;
+
+  /// How the last upload went, under the sample link. [failed] reddens it.
+  final String? message;
+  final bool failed;
+
   final bool busy;
 
   Future<void> _pick() async {
@@ -37,6 +48,27 @@ class PhotoPickerRow extends StatelessWidget {
       imageQuality: 85,
     );
     if (picked != null) onPicked(picked.path);
+  }
+
+  Widget _face() {
+    const add = Icon(Icons.add, size: 25, color: HFColors.primary);
+    if (file != null) {
+      return Image.file(
+        file!,
+        fit: BoxFit.cover,
+        width: 62,
+        height: 62,
+        errorBuilder: (_, _, _) => add,
+      );
+    }
+    if (photoUrl == null) return add;
+    return Image.network(
+      photoUrl!,
+      fit: BoxFit.cover,
+      width: 62,
+      height: 62,
+      errorBuilder: (_, _, _) => add,
+    );
   }
 
   @override
@@ -64,9 +96,7 @@ class PhotoPickerRow extends StatelessWidget {
               border: Border.all(color: Colors.white, width: 3),
             ),
             clipBehavior: Clip.antiAlias,
-            child: file == null
-                ? const Icon(Icons.add, size: 25, color: HFColors.primary)
-                : Image.file(file!, fit: BoxFit.cover, width: 62, height: 62),
+            child: _face(),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -101,6 +131,16 @@ class PhotoPickerRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (message != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    message!,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: failed ? HFColors.primary : HFColors.okTitle,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
