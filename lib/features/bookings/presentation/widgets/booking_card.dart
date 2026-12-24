@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/hf_pieces.dart';
 import '../../domain/booking_group.dart';
+import 'booking_info_row.dart';
 import 'booking_session_row.dart';
+import 'session_count_labels.dart';
 
 /// `.booking` — one card on pages 30 and 37.
 ///
@@ -37,6 +39,8 @@ class _BookingCardState extends State<BookingCard> {
   Widget build(BuildContext context) {
     final group = widget.group;
     final many = group.isPackage;
+    // Client, 24-12-2026. Null for one session, or an older API.
+    final counts = many ? group.counts : null;
 
     return Container(
       padding: const EdgeInsets.all(11),
@@ -66,27 +70,11 @@ class _BookingCardState extends State<BookingCard> {
           const SizedBox(height: 9),
           const Divider(height: 1, thickness: 1, color: HFColors.line),
           const SizedBox(height: 8),
-          // `.info` — the date and time on the left, the money on the right.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: _Meta(
-                  label: many
-                      ? '${group.sessionCount} sessions'
-                      : group.slot.date,
-                  value: many ? group.slot.date : group.slot.time,
-                ),
-              ),
-              Expanded(
-                child: _Meta(
-                  label: group.area.isEmpty ? 'Client location' : group.area,
-                  value: rupees(group.amount),
-                  alignEnd: true,
-                ),
-              ),
-            ],
-          ),
+          BookingInfoRow(group: group),
+          if (counts != null) ...[
+            const SizedBox(height: 9),
+            SessionCountLabels(counts: counts),
+          ],
           if (_open)
             for (final session in group.sessions)
               BookingSessionRow(
@@ -107,6 +95,9 @@ class _Head extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A package's pill speaks for the booking, not for the open tab's rows.
+    final whole = group.isPackage ? group.overall : null;
+
     return Row(
       children: [
         HFAvatar(initials: group.client.initials, size: 36),
@@ -135,7 +126,10 @@ class _Head extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        HFStatusPill(label: group.statusLabel, bucket: group.bucket),
+        HFStatusPill(
+          label: whole?.statusLabel ?? group.statusLabel,
+          bucket: whole?.bucket ?? group.bucket,
+        ),
         // 34px, as page 24's: down/up over a package, straight through when
         // there is one session and the head opens it.
         Icon(
@@ -146,45 +140,6 @@ class _Head extends StatelessWidget {
               : Icons.chevron_right_rounded,
           size: 34,
           color: HFColors.muted,
-        ),
-      ],
-    );
-  }
-}
-
-class _Meta extends StatelessWidget {
-  const _Meta({
-    required this.label,
-    required this.value,
-    this.alignEnd = false,
-  });
-
-  final String label;
-  final String value;
-  final bool alignEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignEnd
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10, color: HFColors.muted),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: HFColors.ink,
-          ),
         ),
       ],
     );

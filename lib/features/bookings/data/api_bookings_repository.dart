@@ -42,7 +42,9 @@ class ApiBookingsRepository implements BookingsRepository {
         BookingPage(
           rows: data,
           summary: BookingSummary.fromJson(
-            meta?['summary'] as Map<String, dynamic>?,
+            // `tabs` counts the bookings each tab lists (24-12-2026); an
+            // older API only has `summary`, which counts sessions.
+            (meta?['tabs'] ?? meta?['summary']) as Map<String, dynamic>?,
           ),
         ),
       ),
