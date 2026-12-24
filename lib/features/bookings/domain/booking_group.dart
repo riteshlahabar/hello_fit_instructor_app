@@ -82,18 +82,13 @@ class BookingGroup {
       status: json['status'] as String? ?? '',
       bucket: json['bucket'] as String? ?? 'pending',
       statusLabel: json['statusLabel'] as String? ?? '',
-      // The card's own line is the newest session's slot, which is the first
-      // one the API sends.
-      slot: sessions.isEmpty
-          ? const SessionSlot(
-              date: '',
-              time: '',
-              clock: '',
-              meridiem: '',
-              range: '',
-              durationMin: 0,
-            )
-          : sessions.first.slot,
+      // The card's own line is the **next** session's slot, which the API
+      // picks (client, 15-12-2026); the rows below run earliest first.
+      slot: switch (json['slot']) {
+        final Map<String, dynamic> slot => SessionSlot.fromJson(slot),
+        _ when sessions.isNotEmpty => sessions.first.slot,
+        _ => SessionSlot.fromJson(const {}),
+      },
       persons: (json['persons'] as num?)?.toInt() ?? 1,
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       area: json['area'] as String? ?? '',
