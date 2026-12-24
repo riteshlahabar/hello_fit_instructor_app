@@ -10,9 +10,10 @@ import 'package:trainer_app/features/profile/domain/profile_repository.dart';
 /// constructed even while Home is showing. Without this the profile read goes
 /// to a real socket and `pumpAndSettle` never settles on the spinner.
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({this.stage = 'APPROVED'});
+  FakeProfileRepository({this.stage = 'APPROVED', this.bankAccount});
 
   final String stage;
+  final BankAccount? bankAccount;
 
   InstructorProfile get _profile => InstructorProfile(
     name: 'Tejas Joshi',
@@ -88,7 +89,7 @@ class FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<ApiResult<BankAccount?>> loadBankAccount() async =>
-      const ApiSuccess(null);
+      ApiSuccess(bankAccount);
 
   @override
   Future<ApiResult<BankAccount>> saveBankAccount({

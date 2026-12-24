@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/tokens.dart';
 
-/// The "Account on file: ••••6789" strip at the top of page 20. The API never
-/// returns the full number, so an existing account can only be shown masked.
+/// The "Account on file: 50100123456789" strip at the top of page 20: the
+/// trainer's own number, in full (client, 24-12-2026).
 class BankAccountOnFile extends StatelessWidget {
-  const BankAccountOnFile({super.key, required this.mask});
+  const BankAccountOnFile({super.key, required this.number});
 
-  final String mask;
+  final String number;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +20,7 @@ class BankAccountOnFile extends StatelessWidget {
           borderRadius: BorderRadius.circular(13),
         ),
         child: Text(
-          'Account on file: $mask',
+          'Account on file: $number',
           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         ),
       ),
