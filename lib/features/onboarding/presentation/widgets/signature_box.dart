@@ -68,6 +68,7 @@ class _SignatureBoxState extends State<SignatureBox> {
           child: Container(
             height: 170,
             width: double.infinity,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: radius,

@@ -109,11 +109,13 @@ class _SignField extends StatelessWidget {
           enabled: enabled,
           invalid: error != null,
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 2),
-            child: Text(error!, style: _message),
-          ),
+        // The line keeps its room while empty: the message goes away in the
+        // middle of a stroke, and the box must not move under the finger.
+        Container(
+          constraints: const BoxConstraints(minHeight: 24),
+          padding: const EdgeInsets.only(top: 6, left: 2),
+          child: Text(error ?? '', style: _message),
+        ),
       ],
     );
   }

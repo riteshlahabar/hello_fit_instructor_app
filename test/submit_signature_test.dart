@@ -100,6 +100,26 @@ void main() {
     expect(find.text(signMessage), findsNothing);
   });
 
+  testWidgets('the box stays put when its message goes mid-stroke', (
+    tester,
+  ) async {
+    await pumpSubmit(tester, FakeTrainerRules());
+    await pressSubmit(tester);
+    expect(find.text(signMessage), findsOneWidget);
+    final before = tester.getRect(find.byType(SignatureBox));
+
+    final finger = await tester.startGesture(
+      before.topLeft + const Offset(30, 40),
+    );
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(40, 10));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(SignatureBox)), before);
+    }
+    await finger.up();
+    expect(find.text(signMessage), findsNothing);
+  });
+
   testWidgets('the PNG is a white page with the drawn ink', (tester) async {
     await pumpSubmit(tester, FakeTrainerRules());
     await signInBox(tester);
