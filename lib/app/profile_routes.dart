@@ -1,11 +1,12 @@
 import 'package:go_router/go_router.dart';
 
-import '../features/availability/presentation/availability_screen.dart';
 import '../features/onboarding/presentation/bank_account_screen.dart';
 import '../features/onboarding/presentation/documents_screen.dart';
 import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/shell/presentation/widgets/trainer_page.dart';
+import '../features/training/presentation/availability_gate.dart';
+import '../features/training/presentation/training_screen.dart';
 
 /// Page 65 and the screens its rows open. Split out of `router.dart`
 /// (10-12-2026) to keep that file under 200 lines.
@@ -40,6 +41,12 @@ final profileRoutes = <GoRoute>[
   GoRoute(
     path: '/profile/availability',
     name: 'profile-availability',
-    builder: (context, state) => const AvailabilityScreen(),
+    builder: (context, state) => const AvailabilityGate(),
+  ),
+  // The questions that open availability (client, 24-12-2026).
+  GoRoute(
+    path: '/profile/training',
+    name: 'profile-training',
+    builder: (context, state) => const TrainingScreen(),
   ),
 ];
