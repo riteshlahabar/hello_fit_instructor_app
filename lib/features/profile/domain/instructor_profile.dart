@@ -62,11 +62,15 @@ class OnboardingStatus {
   bool get readyApartFromCodeOfConduct =>
       canSubmit || (missingDocuments.isEmpty && missingProfileFields.isEmpty);
 
-  /// The code-of-conduct reason is the checkbox directly above the button, so
-  /// listing it under "still needed" reads as a blocker with nowhere to go.
-  List<String> get blockersToShow => codeOfConductAccepted
-      ? blockedBy
-      : blockedBy.where((r) => !r.startsWith('Accept the code')).toList();
+  /// The code of conduct and the signature are the two controls on this same
+  /// page, so listing them under "still needed" reads as a blocker with
+  /// nowhere to go.
+  List<String> get blockersToShow => [
+    for (final reason in blockedBy)
+      if (!reason.startsWith('Accept the code') &&
+          !reason.startsWith('Sign the Rules'))
+        reason,
+  ];
 
   bool get isApproved => stage == 'APPROVED';
   bool get isRejected => stage == 'REJECTED';

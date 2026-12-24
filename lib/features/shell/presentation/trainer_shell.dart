@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../availability/presentation/availability_screen.dart';
 import '../../bookings/presentation/bookings_screen.dart';
 import '../../clients/presentation/clients_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../earnings/presentation/earnings_screen.dart';
+import '../../training/presentation/availability_gate.dart';
 import 'shell_controller.dart';
 import 'widgets/shell_header.dart';
 import 'widgets/shell_nav_bar.dart';
@@ -59,7 +59,7 @@ class TrainerShell extends ConsumerWidget {
                     BookingsScreen(),
                     ClientsScreen(),
                     EarningsScreen(),
-                    AvailabilityScreen(asTab: true),
+                    AvailabilityGate(asTab: true),
                   ],
                 ),
               ),
