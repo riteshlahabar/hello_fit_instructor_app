@@ -24,13 +24,10 @@ class AvailabilityGate extends ConsumerWidget {
     // Questions can be added while the app is open, so a trainer who has not
     // completed is checked again whenever the availability is read again.
     ref.listen(availabilityControllerProvider, (_, next) {
-      final training = ref.exists(trainingControllerProvider)
-          ? ref.read(trainingControllerProvider).value
-          : null;
-      if (next is AsyncData && training != null && !training.required) {
-        if (training.completedAt == null) {
-          ref.invalidate(trainingControllerProvider);
-        }
+      if (next is! AsyncData || next.value?.canEdit != true) return;
+      final known = ref.read(trainingControllerProvider).value;
+      if (known != null && !known.required && known.completedAt == null) {
+        ref.invalidate(trainingControllerProvider);
       }
     });
 

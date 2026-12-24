@@ -71,6 +71,7 @@ Future<void> pumpTraining(
 /// Scrolls to, taps and settles.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }

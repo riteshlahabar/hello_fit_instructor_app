@@ -51,14 +51,12 @@ void main() {
     expect(find.text(saveButton), findsOne);
   });
 
-  testWidgets('a failed read says so, and a pull tries again', (
-    tester,
-  ) async {
+  testWidgets('a failed read says so, and a pull tries again', (tester) async {
     final training = FakeTrainingRepository(
       key: {'a': true},
       loadFailure: const ApiFailure(code: 'NETWORK_ERROR', message: 'Offline'),
     );
-    await pumpTraining(tester, training);
+    await pumpTraining(tester, training, size: const Size(420, 900));
     expect(find.text('Offline'), findsOne);
     expect(find.text(saveButton), findsNothing);
 
