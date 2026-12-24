@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trainer_app/core/network/api_result.dart';
 import 'package:trainer_app/core/theme/app_theme.dart';
+import 'package:trainer_app/core/widgets/hf_primary_button.dart';
 import 'package:trainer_app/features/onboarding/data/trainer_rules_providers.dart';
 import 'package:trainer_app/features/onboarding/domain/trainer_rules.dart';
 import 'package:trainer_app/features/onboarding/presentation/submit_screen.dart';
@@ -149,9 +150,17 @@ Future<void> pressSubmit(WidgetTester tester, {bool tick = true}) async {
   }
   await tester.ensureVisible(find.text(submitLabel));
   await tester.pumpAndSettle();
-  await tester.runAsync(() async {
-    await tester.tap(find.text(submitLabel));
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-  });
+  await tester.runAsync(() => tester.tap(find.text(submitLabel)));
+
+  // Until the button stops being busy, not for a fixed time: how long the PNG
+  // takes depends on how loaded the machine is.
+  final busy = find.byWidgetPredicate((w) => w is HFPrimaryButton && w.busy);
+  for (var i = 0; i < 200; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    if (busy.evaluate().isEmpty) break;
+  }
   await tester.pumpAndSettle();
 }
