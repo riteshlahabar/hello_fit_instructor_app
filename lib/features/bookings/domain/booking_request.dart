@@ -114,6 +114,7 @@ class BookingDetail {
     required this.requestId,
     required this.requestResponse,
     required this.requestMode,
+    required this.canStart,
     required this.canComplete,
     required this.canCancel,
   });
@@ -129,6 +130,7 @@ class BookingDetail {
       requestId: request?['id'] as String?,
       requestResponse: request?['response'] as String?,
       requestMode: request?['mode'] as String?,
+      canStart: json['canStart'] as bool? ?? false,
       canComplete: json['canComplete'] as bool? ?? false,
       canCancel: json['canCancel'] as bool? ?? false,
     );
@@ -142,14 +144,16 @@ class BookingDetail {
   final String? requestResponse;
   final String? requestMode;
 
-  /// Both come from the server, which owns the status rules — the screen
-  /// never decides for itself whether a booking can still be closed.
+  /// All three come from the server, which owns the status rules — the screen
+  /// never decides for itself what a booking still allows. [canComplete] is
+  /// End session, and is only true once the session has started.
+  final bool canStart;
   final bool canComplete;
   final bool canCancel;
 
   /// The accept/decline bar only shows while an answer is still owed.
   bool get awaitsAnswer => requestId != null && requestResponse == 'PENDING';
 
-  /// Whether page 32 shows the close-out card at all.
-  bool get canClose => canComplete || canCancel;
+  /// Whether page 32 shows the session card at all.
+  bool get canClose => canStart || canComplete || canCancel;
 }

@@ -7,24 +7,29 @@ import '../../../../core/widgets/hf_otp_boxes.dart';
 import '../../domain/booking_request.dart';
 import 'reason_list.dart';
 
-/// The three states of page 32's close-out card, split out of
+/// The states of page 32's session card, split out of
 /// `booking_close_actions.dart` to keep both files inside the 200-line rule.
 /// Everything here is stateless — the card owns the state and passes it down.
 
-/// The pair of buttons the card opens on. Either may be absent: the server
-/// says which of the two the booking's status still allows.
+/// The pair of buttons the card opens on. The first reads **Start session**
+/// until the session has started and **End session** after it. Either may be
+/// disabled: the server says what the booking's status still allows.
 class CloseChoices extends StatelessWidget {
   const CloseChoices({
     super.key,
-    required this.canComplete,
+    required this.canStart,
+    required this.canEnd,
     required this.canCancel,
-    required this.onComplete,
+    required this.onStart,
+    required this.onEnd,
     required this.onCancel,
   });
 
-  final bool canComplete;
+  final bool canStart;
+  final bool canEnd;
   final bool canCancel;
-  final VoidCallback onComplete;
+  final VoidCallback onStart;
+  final VoidCallback onEnd;
   final VoidCallback onCancel;
 
   @override
@@ -34,34 +39,44 @@ class CloseChoices extends StatelessWidget {
       children: [
         HFActionPair(
           secondaryLabel: 'Cancel',
-          primaryLabel: 'Completed',
+          primaryLabel: canEnd ? 'End session' : 'Start session',
           onSecondary: canCancel ? onCancel : null,
-          onPrimary: canComplete ? onComplete : null,
+          onPrimary: canEnd
+              ? onEnd
+              : canStart
+              ? onStart
+              : null,
         ),
         const SizedBox(height: 12),
-        const HFFinePrint(
+        HFFinePrint(
           icon: Icons.verified_outlined,
-          text:
-              'Mark the session Completed once it is over — the client reads '
-              'you their four-digit session code and your earning for it is '
-              'raised. Cancel only if the session did not happen.',
+          text: canEnd
+              ? 'End the session once it is over — the client reads you their '
+                    'four-digit End OTP and your earning for it is raised.'
+              : 'Start the session on its day, when you are with the client — '
+                    'they read you their four-digit Start OTP. Cancel only if '
+                    'the session did not happen.',
         ),
       ],
     );
   }
 }
 
-/// The completion step: page 8's own OTP boxes, four wide. The code is the
-/// client's, so typing it is what proves the session happened.
-class CompleteStep extends StatelessWidget {
-  const CompleteStep({
+/// The step that starts or ends the session: page 8's own OTP boxes, four
+/// wide. The code is the client's, so typing it is what proves the two met.
+class OtpStep extends StatelessWidget {
+  const OtpStep({
     super.key,
+    required this.label,
+    required this.confirmLabel,
     required this.busy,
     required this.onCode,
     required this.onBack,
     required this.onConfirm,
   });
 
+  final String label;
+  final String confirmLabel;
   final bool busy;
   final ValueChanged<String> onCode;
   final VoidCallback onBack;
@@ -73,9 +88,9 @@ class CompleteStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Session code from the client',
-          style: TextStyle(
+        Text(
+          label,
+          style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: HFColors.ink,
@@ -86,7 +101,7 @@ class CompleteStep extends StatelessWidget {
         const SizedBox(height: 13),
         HFActionPair(
           secondaryLabel: 'Back',
-          primaryLabel: 'Mark Completed',
+          primaryLabel: confirmLabel,
           busy: busy,
           onSecondary: onBack,
           onPrimary: onConfirm,

@@ -23,9 +23,9 @@ import 'widgets/booking_close_actions.dart';
 /// [BookingDetail.awaitsAnswer] still drives the state strip at the top,
 /// which says an answer is owed.
 ///
-/// What this screen *does* answer is how the booking ends: [BookingCloseActions]
-/// closes it as Completed or Cancelled (client, 23-11-2026), in place of the
-/// note block that used to sit at the bottom.
+/// What this screen *does* answer is how the session runs:
+/// [BookingCloseActions] starts it and ends it with the client's two OTPs
+/// (client, 24-12-2026), or cancels it (client, 23-11-2026).
 class BookingDetailScreen extends ConsumerWidget {
   const BookingDetailScreen({super.key, required this.sessionId});
 
@@ -155,7 +155,7 @@ class _Body extends StatelessWidget {
         ],
         // The note block that used to close this screen was deleted on
         // 23-11-2026 at the client's word — the trainer's own note is written
-        // on page 33 and nobody needed it read back here. These are the two
+        // on page 33 and nobody needed it read back here. These are the
         // buttons that took its place.
         if (detail.canClose)
           BookingCloseActions(sessionId: sessionId, detail: detail),

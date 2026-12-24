@@ -102,6 +102,14 @@ class ApiBookingsRepository implements BookingsRepository {
   );
 
   @override
+  Future<ApiResult<void>> start(String sessionId, {required String otp}) =>
+      _api.post(
+        '/app/instructor/bookings/$sessionId/start',
+        body: {'otp': otp.trim()},
+        parse: (_) {},
+      );
+
+  @override
   Future<ApiResult<void>> complete(String sessionId, {required String otp}) =>
       _api.post(
         '/app/instructor/bookings/$sessionId/complete',

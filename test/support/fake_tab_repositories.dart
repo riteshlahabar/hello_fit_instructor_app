@@ -68,6 +68,12 @@ class FakeBookingsRepository implements BookingsRepository {
   }) async => const ApiSuccess(null);
 
   @override
+  Future<ApiResult<void>> start(
+    String sessionId, {
+    required String otp,
+  }) async => const ApiSuccess(null);
+
+  @override
   Future<ApiResult<void>> complete(
     String sessionId, {
     required String otp,
