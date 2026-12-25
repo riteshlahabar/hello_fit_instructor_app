@@ -17,14 +17,16 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
   ProfileRepository get _repo => ref.read(profileRepositoryProvider);
 
   @override
-  Future<InstructorProfile?> build() async {
-    final result = await _repo.load();
-    return switch (result) {
-      ApiSuccess(:final data) => data,
-      // A person who has not applied yet has no profile; that is not an error.
-      ApiFailure() => null,
-    };
-  }
+  Future<InstructorProfile?> build() => _read();
+
+  Future<InstructorProfile?> _read() async => switch (await _repo.load()) {
+    ApiSuccess(:final data) => data,
+    // A person who has not applied yet has no profile; that is not an error.
+    // FORBIDDEN is the same person: only applying grants the trainer role.
+    ApiFailure(code: ApiErrorCode.notAnApplicant || ApiErrorCode.forbidden) =>
+      null,
+    ApiFailure(:final message) => throw Exception(message),
+  };
 
   /// Starts the application — and then re-mints the access token.
   ///
@@ -87,8 +89,9 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
     return result;
   }
 
+  /// Never throws: a failure is in the state, beside the profile already held.
   Future<void> refresh() async {
-    state = AsyncData(await _repo.load().then((r) => r.valueOrNull));
+    state = await AsyncValue.guard(_read);
   }
 
   /// Runs a write, then puts the returned profile straight into state so the
@@ -111,6 +114,9 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
 final profileControllerProvider =
     AsyncNotifierProvider<ProfileController, InstructorProfile?>(
       ProfileController.new,
+      // A failed read shows its message and "Try again", no silent loop. The
+      // splash waits on this read, so it must fail at once too.
+      retry: (_, _) => null,
     );
 
 /// The trainer's own login number, or '' until it is known. The session has it

@@ -24,7 +24,8 @@ class ClientsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final page = ref.watch(clientPageProvider);
     final filter = ref.watch(clientFilterProvider);
-    final summary = page.value?.summary ?? ClientSummary.empty;
+    // Not read is a dash, never a 0.
+    final summary = page.value?.summary;
 
     return HFRefreshList(
       onRefresh: () => ref.refresh(clientPageProvider.future),
@@ -32,9 +33,9 @@ class ClientsScreen extends ConsumerWidget {
         const _Heading(),
         HFCountTiles(
           tiles: [
-            ('${summary.all}', 'All clients'),
-            ('${summary.active}', 'Active'),
-            ('${summary.inactive}', 'Inactive'),
+            ('${summary?.all ?? '—'}', 'All clients'),
+            ('${summary?.active ?? '—'}', 'Active'),
+            ('${summary?.inactive ?? '—'}', 'Inactive'),
           ],
         ),
         const SizedBox(height: 12),

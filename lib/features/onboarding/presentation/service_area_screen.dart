@@ -64,7 +64,16 @@ class _State extends ConsumerState<ServiceAreaScreen> {
   /// went up the moment it was tapped — so this screen has one rule left to
   /// check: that there is an area to travel from.
   Future<void> _save() async {
-    final areas = ref.read(serviceLocationControllerProvider).value ?? const [];
+    final saved = ref.read(serviceLocationControllerProvider);
+    final areas = saved.value ?? const [];
+
+    // Not read is not "none added": the section shows why and "Try again".
+    if (areas.isEmpty && saved.hasError) {
+      return setState(() {
+        _errors.clear();
+        _status = 'Your service areas could not be loaded';
+      });
+    }
 
     if (areas.isEmpty) {
       setState(() {

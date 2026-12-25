@@ -120,8 +120,12 @@ class ServiceLocationController extends AsyncNotifier<List<ServiceLocation>> {
       ref.read(serviceLocationRepositoryProvider);
 
   @override
-  Future<List<ServiceLocation>> build() async =>
-      (await _repo.list()).valueOrNull ?? const [];
+  Future<List<ServiceLocation>> build() => _read();
+
+  Future<List<ServiceLocation>> _read() async => switch (await _repo.list()) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final message) => throw Exception(message),
+  };
 
   Future<ApiResult<ServiceLocation>> add(String placeId, String session) async {
     final result = await _repo.add(placeId, session);
@@ -144,11 +148,13 @@ class ServiceLocationController extends AsyncNotifier<List<ServiceLocation>> {
   }
 
   Future<void> _reload() async {
-    state = AsyncData((await _repo.list()).valueOrNull ?? const []);
+    state = await AsyncValue.guard(_read);
   }
 }
 
 final serviceLocationControllerProvider =
     AsyncNotifierProvider<ServiceLocationController, List<ServiceLocation>>(
       ServiceLocationController.new,
+      // A failed read shows its message and "Try again", no silent loop.
+      retry: (_, _) => null,
     );

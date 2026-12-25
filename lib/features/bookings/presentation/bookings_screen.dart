@@ -22,6 +22,8 @@ class BookingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final page = ref.watch(bookingPageProvider);
     final filter = ref.watch(bookingFilterProvider);
+    // Not read is a dash, never a 0.
+    final summary = page.value?.summary;
 
     return HFRefreshList(
       onRefresh: () => ref.refresh(bookingPageProvider.future),
@@ -29,9 +31,9 @@ class BookingsScreen extends ConsumerWidget {
         const _Heading(),
         HFCountTiles(
           tiles: [
-            ('${page.value?.summary.total ?? 0}', 'Total bookings'),
-            ('${page.value?.summary.upcoming ?? 0}', 'Upcoming'),
-            ('${page.value?.summary.pending ?? 0}', 'Pending'),
+            ('${summary?.total ?? '—'}', 'Total bookings'),
+            ('${summary?.upcoming ?? '—'}', 'Upcoming'),
+            ('${summary?.pending ?? '—'}', 'Pending'),
           ],
           // Client, 27-11-2026. Pending is orange because it is the one of
           // the three that is owed an answer.
@@ -61,7 +63,9 @@ class BookingsScreen extends ConsumerWidget {
               ),
             ),
           ],
-          AsyncError(:final error) => [HFEmptyPanel(message: '$error')],
+          AsyncError(:final error) => [
+            HFEmptyPanel(message: '$error'.replaceFirst('Exception: ', '')),
+          ],
           AsyncValue(:final value?) when value.rows.isEmpty => const [
             HFEmptyPanel(
               message: 'No bookings match your search or selected filter.',

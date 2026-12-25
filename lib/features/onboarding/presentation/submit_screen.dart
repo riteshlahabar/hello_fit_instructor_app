@@ -147,7 +147,7 @@ class _State extends ConsumerState<SubmitScreen> {
       onBack: context.canPop() ? context.pop : null,
       onRefresh: () {
         ref.invalidate(trainerRulesProvider);
-        return ref.refresh(profileControllerProvider.future);
+        return ref.read(profileControllerProvider.notifier).refresh();
       },
       children: [
         const WizardSectionLabel('WHAT HAPPENS NEXT'),

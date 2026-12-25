@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/tokens.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/service_category.dart';
+import 'load_retry.dart';
 import 'specialty_tile.dart';
 
 /// Page 15's first half — the live `ServiceCategory` master as tickable tiles.
@@ -28,7 +28,10 @@ class CategoryPickList extends ConsumerWidget {
 
     return switch (categories) {
       AsyncData(:final value) => _tiles(value),
-      AsyncError(:final error) => _Retry(message: '$error', ref: ref),
+      AsyncError(:final error) => LoadRetry(
+        error: error,
+        onRetry: () => ref.invalidate(serviceCategoriesProvider),
+      ),
       _ => const Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
         child: Center(child: CircularProgressIndicator()),
@@ -56,34 +59,6 @@ class CategoryPickList extends ConsumerWidget {
             onTap: () => onToggle(category),
           ),
       ],
-    );
-  }
-}
-
-class _Retry extends StatelessWidget {
-  const _Retry({required this.message, required this.ref});
-
-  final String message;
-  final WidgetRef ref;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Column(
-        children: [
-          Text(
-            message.replaceFirst('Exception: ', ''),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: HFColors.primary),
-          ),
-          const SizedBox(height: 10),
-          TextButton(
-            onPressed: () => ref.invalidate(serviceCategoriesProvider),
-            child: const Text('Try again'),
-          ),
-        ],
-      ),
     );
   }
 }

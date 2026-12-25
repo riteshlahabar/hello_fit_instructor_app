@@ -76,6 +76,7 @@ abstract final class ApiErrorCode {
   static const tokenExpired = 'TOKEN_EXPIRED';
   static const tokenInvalid = 'TOKEN_INVALID';
   static const forbidden = 'FORBIDDEN';
+  static const notAnApplicant = 'NOT_AN_APPLICANT';
   static const otpInvalid = 'OTP_INVALID';
   static const otpExpired = 'OTP_EXPIRED';
   static const otpAttemptsExceeded = 'OTP_ATTEMPTS_EXCEEDED';

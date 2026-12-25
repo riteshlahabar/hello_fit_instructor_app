@@ -39,7 +39,8 @@ final bookingPageProvider = FutureProvider<BookingPage>((ref) async {
     ApiSuccess(:final data) => data,
     ApiFailure(:final message) => throw Exception(message),
   };
-});
+  // A failed read shows its message at once and waits for a pull.
+}, retry: (_, _) => null);
 
 /// Page 32.
 final bookingDetailProvider = FutureProvider.family<BookingDetail, String>((

@@ -5,6 +5,7 @@ import '../../../../core/network/api_result.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../data/service_location_providers.dart';
 import '../../domain/service_location.dart';
+import 'load_retry.dart';
 import 'place_search_field.dart';
 import 'service_area_list.dart';
 
@@ -129,6 +130,11 @@ class ServiceAreasSectionState extends ConsumerState<ServiceAreasSection> {
               ),
             ),
           )
+        else if (state.error case final error?)
+          LoadRetry(
+            error: error,
+            onRetry: () => ref.invalidate(serviceLocationControllerProvider),
+          )
         else
           ServiceAreaList(
             rows: rows,
@@ -144,7 +150,7 @@ class ServiceAreasSectionState extends ConsumerState<ServiceAreasSection> {
                   .remove(row.id),
             ),
           ),
-        if (rows.isNotEmpty) const _Counted(),
+        if (rows.isNotEmpty && !state.hasError) const _Counted(),
       ],
     );
   }

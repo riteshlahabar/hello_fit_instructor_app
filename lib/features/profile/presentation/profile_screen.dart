@@ -30,7 +30,7 @@ class ProfileScreen extends ConsumerWidget {
     final state = ref.watch(profileControllerProvider);
 
     return HFRefresh(
-      onRefresh: () => ref.refresh(profileControllerProvider.future),
+      onRefresh: ref.read(profileControllerProvider.notifier).refresh,
       child: switch (state) {
         AsyncData(:final value?) => _Body(profile: value),
         AsyncError(:final error) => _Message(
