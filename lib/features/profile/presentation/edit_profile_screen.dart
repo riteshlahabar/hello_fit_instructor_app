@@ -6,7 +6,6 @@ import '../../../core/dates/app_date.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
-import '../../auth/data/auth_providers.dart';
 import '../../onboarding/presentation/widgets/personal_extras_section.dart';
 import '../../onboarding/presentation/widgets/service_areas_section.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
@@ -67,10 +66,7 @@ class _State extends ConsumerState<EditProfileScreen> {
 
   /// The trainer's own login number — shown in the form, and the one number
   /// the emergency contact may not be.
-  String get _mobile {
-    final auth = ref.read(authControllerProvider);
-    return auth is AuthSignedIn ? (auth.session?.mobile ?? '') : '';
-  }
+  String get _mobile => ref.read(ownMobileProvider);
 
   Future<void> _save() async {
     final ok = _form.validate(ownMobile: _mobile);
@@ -99,6 +95,7 @@ class _State extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(profileControllerProvider);
+    ref.watch(ownMobileProvider);
     _prefill();
 
     return WizardScaffold(

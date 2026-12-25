@@ -16,8 +16,9 @@ final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(ref.watch(tokenStoreProvider));
-  client.onSessionExpired = () =>
-      ref.read(authControllerProvider.notifier).onSessionLost();
+  client.onSessionExpired = () {
+    if (ref.mounted) ref.read(authControllerProvider.notifier).onSessionLost();
+  };
   return client;
 });
 
@@ -67,10 +68,14 @@ class AuthSignedIn extends AuthState {
   final String? landingRoute;
 }
 
+/// How the session before this one ended, or null on a fresh launch. Set by
+/// `SessionScope`; the new session then opens signed out, with no splash.
+final endedSessionProvider = Provider<AuthSignedOut?>((ref) => null);
+
 /// Owns the session. Screens read it; nothing else writes tokens.
 class AuthController extends Notifier<AuthState> {
   @override
-  AuthState build() => const AuthUnknown();
+  AuthState build() => ref.read(endedSessionProvider) ?? const AuthUnknown();
 
   AuthRepository get _repo => ref.read(authRepositoryProvider);
 
@@ -123,7 +128,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Called by the API client when a refresh fails.
-  void onSessionLost() => state = const AuthSignedOut();
+  void onSessionLost() {
+    if (ref.mounted) state = const AuthSignedOut();
+  }
 }
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import 'widgets/wizard_scaffold.dart';
 
 /// Page 22 — Verification Status. Reads `onboarding.stage` and its progress
@@ -29,9 +30,11 @@ class VerificationStatusScreen extends ConsumerWidget {
     return WizardScaffold(
       stepLabel: 'VERIFICATION',
       progress: (onboarding?.progressPercent ?? 0) / 100,
-      title: onboarding?.isRejected ?? false
-          ? 'Profile\nNeeds Changes'
-          : 'Profile Under\nVerification',
+      title: switch (onboarding) {
+        OnboardingStatus(isRejected: true) => 'Profile\nNeeds Changes',
+        OnboardingStatus(isApproved: true) => 'Profile\nApproved',
+        _ => 'Profile Under\nVerification',
+      },
       sub: onboarding?.isApproved ?? false
           ? 'You are approved. You can start accepting booking requests.'
           : 'Our team is reviewing your profile. You will be notified as soon '

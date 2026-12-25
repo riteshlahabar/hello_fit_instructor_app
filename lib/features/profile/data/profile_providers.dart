@@ -99,7 +99,10 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
     final result = await call();
     if (result case ApiSuccess(:final data)) {
       // The write routes answer without documents; keep the ones we hold.
-      state = AsyncData(data.withDocuments(state.value?.documents ?? const []));
+      final held = state.value;
+      state = AsyncData(
+        data.withDocuments(held?.documents ?? const [], mobile: held?.mobile),
+      );
     }
     return result;
   }
@@ -109,6 +112,17 @@ final profileControllerProvider =
     AsyncNotifierProvider<ProfileController, InstructorProfile?>(
       ProfileController.new,
     );
+
+/// The trainer's own login number, or '' until it is known. The session has it
+/// only right after an OTP; an app restarted with a stored token reads it off
+/// the profile.
+final ownMobileProvider = Provider<String>((ref) {
+  final auth = ref.watch(authControllerProvider);
+  final session = auth is AuthSignedIn ? auth.session : null;
+  return session?.mobile ??
+      ref.watch(profileControllerProvider).value?.mobile ??
+      '';
+});
 
 /// Where a signed-in trainer belongs — the profile call, then
 /// [landingRouteFor], which holds the rule and is tested on its own.

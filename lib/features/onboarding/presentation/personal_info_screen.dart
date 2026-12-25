@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
-import '../../auth/data/auth_providers.dart';
 import '../../profile/data/profile_providers.dart';
 import 'widgets/address_controllers.dart';
 import 'widgets/address_form_block.dart';
@@ -90,10 +89,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
   });
 
   /// The trainer's own login number, which the emergency contact may not be.
-  String get _ownMobile {
-    final session = ref.read(authControllerProvider);
-    return session is AuthSignedIn ? (session.session?.mobile ?? '') : '';
-  }
+  String get _ownMobile => ref.read(ownMobileProvider);
 
   bool _validate() {
     _errors.clear();

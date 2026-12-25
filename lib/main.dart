@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
+import 'app/session_scope.dart';
 import 'core/push/push_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/bookings/presentation/end_reminder_host.dart';
@@ -19,7 +20,7 @@ Future<void> main() async {
     debugPrint('Firebase did not start — push is off this run: $error');
   }
 
-  runApp(const ProviderScope(child: TrainerApp()));
+  runApp(const SessionScope(child: TrainerApp()));
 }
 
 class TrainerApp extends ConsumerWidget {

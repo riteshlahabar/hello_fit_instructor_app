@@ -54,8 +54,11 @@ final class ApiFailure<T> extends ApiResult<T> {
 String envelopeMessage(String code, String message, Object? details) {
   if (code != ApiErrorCode.validationFailed) return message;
 
+  // A bare field name says which box, not what is wrong: the API's own
+  // sentence is the message then.
   final lines = switch (details) {
-    final List<dynamic> list => list.map((e) => e.toString()).toList(),
+    final List<dynamic> list =>
+      list.map((e) => e.toString()).where((e) => e.contains(' ')).toList(),
     _ => const <String>[],
   };
   if (lines.isEmpty) return message;
