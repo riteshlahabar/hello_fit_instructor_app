@@ -6,6 +6,7 @@ import 'package:trainer_app/features/bookings/data/bookings_providers.dart';
 import 'package:trainer_app/features/bookings/domain/booking_models.dart';
 import 'package:trainer_app/features/bookings/domain/booking_request.dart';
 import 'package:trainer_app/features/bookings/domain/bookings_repository.dart';
+import 'package:trainer_app/features/bookings/domain/open_session.dart';
 import 'package:trainer_app/features/clients/data/clients_providers.dart';
 import 'package:trainer_app/features/clients/domain/client_models.dart';
 import 'package:trainer_app/features/clients/domain/clients_repository.dart';
@@ -27,12 +28,18 @@ import 'fake_training_repository.dart';
 ///
 /// So this is the whole set, in one place: a widget test that pumps the shell
 /// spreads `tabOverrides` and is done.
-List<Override> get tabOverrides => [
+List<Override> get tabOverrides => tabOverridesWith();
+
+/// The same with bookings of the test's own: Riverpod refuses a second
+/// override of one provider in the same scope.
+List<Override> tabOverridesWith({
+  BookingsRepository bookings = const FakeBookingsRepository(),
+}) => [
   profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
   dashboardRepositoryProvider.overrideWithValue(
     const DesignDashboardRepository(),
   ),
-  bookingsRepositoryProvider.overrideWithValue(const FakeBookingsRepository()),
+  bookingsRepositoryProvider.overrideWithValue(bookings),
   clientsRepositoryProvider.overrideWithValue(const FakeClientsRepository()),
   earningsRepositoryProvider.overrideWithValue(const FakeEarningsRepository()),
   availabilityRepositoryProvider.overrideWithValue(
@@ -58,6 +65,10 @@ class FakeBookingsRepository implements BookingsRepository {
   @override
   Future<ApiResult<List<BookingRequest>>> requests() async =>
       const ApiSuccess(<BookingRequest>[]);
+
+  @override
+  Future<ApiResult<OpenSessions>> openSessions() async =>
+      const ApiSuccess(OpenSessions.empty);
 
   @override
   Future<ApiResult<void>> accept(String requestId, {String? note}) async =>

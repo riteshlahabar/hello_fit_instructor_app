@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/router.dart';
 import 'core/push/push_providers.dart';
 import 'core/theme/app_theme.dart';
+import 'features/bookings/presentation/end_reminder_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,11 +30,15 @@ class TrainerApp extends ConsumerWidget {
     // Starts push on sign-in, stops it on sign-out. No value of its own.
     ref.watch(pushBinderProvider);
 
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: 'HelloFit Trainer',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: router,
+      builder: (context, child) =>
+          EndReminderHost(router: router, child: child!),
     );
   }
 }

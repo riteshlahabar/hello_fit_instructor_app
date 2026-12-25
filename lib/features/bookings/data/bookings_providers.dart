@@ -8,6 +8,7 @@ import '../../earnings/data/earnings_providers.dart';
 import '../domain/booking_models.dart';
 import '../domain/booking_request.dart';
 import '../domain/bookings_repository.dart';
+import '../domain/open_session.dart';
 import 'api_bookings_repository.dart';
 
 final bookingsRepositoryProvider = Provider<BookingsRepository>(
@@ -65,6 +66,36 @@ final bookingRequestsProvider = FutureProvider<List<BookingRequest>>((
     ApiFailure(:final message) => throw Exception(message),
   };
 });
+
+/// The open sessions could not be read. [offline] is worth another try.
+class OpenSessionsFailed implements Exception {
+  const OpenSessionsFailed({required this.offline});
+
+  final bool offline;
+}
+
+/// The sessions started and not ended; none while nobody is signed in. Read
+/// again after Home or the bookings list is. No automatic retry: Riverpod's
+/// own would ask many times a minute without a network.
+final openSessionsProvider = FutureProvider<OpenSessions>((ref) async {
+  final auth = ref.watch(authControllerProvider);
+  if (auth is! AuthSignedIn) return OpenSessions.empty;
+
+  void after<T>(AsyncValue<T>? before, AsyncValue<T> now) {
+    final wasRefresh = before != null && before.isLoading && before.hasValue;
+    if (wasRefresh && !now.isLoading && now.hasValue) ref.invalidateSelf();
+  }
+
+  ref.listen(dashboardSummaryProvider, after, weak: true);
+  ref.listen(bookingPageProvider, after, weak: true);
+
+  return switch (await ref.watch(bookingsRepositoryProvider).openSessions()) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final code) => throw OpenSessionsFailed(
+      offline: code == ApiErrorCode.network,
+    ),
+  };
+}, retry: (_, _) => null);
 
 /// Owns the two writes, so no screen calls the repository itself.
 ///
@@ -140,6 +171,7 @@ class SessionCloseController extends Notifier<void> {
 
     if (result.isSuccess) {
       ref.invalidate(bookingDetailProvider(sessionId));
+      ref.invalidate(openSessionsProvider);
       ref.invalidate(bookingPageProvider);
       ref.invalidate(dashboardSummaryProvider);
       ref.invalidate(earningsSummaryProvider);
