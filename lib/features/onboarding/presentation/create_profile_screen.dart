@@ -12,10 +12,12 @@ import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import '../../profile/domain/upload_rules.dart';
 import '../data/create_profile_submitter.dart';
 import 'widgets/create_profile_fields.dart';
 import 'widgets/photo_picker_row.dart';
+import 'widgets/profile_form.dart';
 import 'widgets/wizard_scaffold.dart';
 import 'widgets/wizard_status.dart';
 
@@ -30,7 +32,7 @@ class CreateProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<CreateProfileScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<CreateProfileScreen> {
+class _State extends ConsumerState<CreateProfileScreen> with ProfileForm {
   static const _genders = {'MALE': 'Male', 'FEMALE': 'Female'};
 
   final _name = TextEditingController();
@@ -42,7 +44,6 @@ class _State extends ConsumerState<CreateProfileScreen> {
   final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
-  bool _loaded = false;
 
   /// Set after a photo upload failed once, so Save & Continue stops retrying
   /// the photo and the applicant is not stuck on an optional field.
@@ -56,11 +57,8 @@ class _State extends ConsumerState<CreateProfileScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
+  @override
+  void prefill(InstructorProfile profile) {
     _name.text = profile.name;
     _email.text = profile.email ?? '';
     _gender = profile.gender;
@@ -145,11 +143,6 @@ class _State extends ConsumerState<CreateProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
-    _prefill();
-    final session = ref.watch(authControllerProvider);
-    final mobile = session is AuthSignedIn ? session.session?.mobile : null;
-
     return WizardScaffold(
       stepLabel: 'STEP 1 OF 6',
       progress: 1 / 6,
@@ -158,42 +151,45 @@ class _State extends ConsumerState<CreateProfileScreen> {
           'Let’s get to know you. Add your basic details to start building '
           'your HelloFit trainer profile.',
       onBack: context.canPop() ? context.pop : null,
-      children: [
-        const WizardSectionLabel('PROFILE PHOTO'),
-        PhotoPickerRow(
-          file: _photo,
-          busy: _busy,
-          onPicked: _pickPhoto,
-          // Whatever the API published; the const default covers the first
-          // paint, before the profile has loaded.
-          rules:
-              ref.read(profileControllerProvider).value?.onboarding.uploads ??
-              const UploadRules(),
-        ),
-        ...createProfileFields(
-          name: _name,
-          email: _email,
-          errors: _errors,
-          anchors: _anchors,
-          onFixed: _fixed,
-          dobText: _dob == null ? '' : formatDdMmYyyy(_dob!),
-          gender: _gender,
-          genders: _genders,
-          onPickDob: _pickDob,
-          onGenderChanged: (value) => setState(() {
-            _gender = value;
-            _errors.remove('gender');
-          }),
-          mobile: mobile ?? '',
-        ),
-        const SizedBox(height: 8),
-        HFPrimaryButton(
-          label: 'SAVE & CONTINUE',
-          busy: _busy,
-          onPressed: _save,
-        ),
-        WizardStatus(_status),
-      ],
+      children: profileForm(() => _fields),
     );
+  }
+
+  List<Widget> get _fields {
+    final session = ref.watch(authControllerProvider);
+    final mobile = session is AuthSignedIn ? session.session?.mobile : null;
+
+    return [
+      const WizardSectionLabel('PROFILE PHOTO'),
+      PhotoPickerRow(
+        file: _photo,
+        busy: _busy,
+        onPicked: _pickPhoto,
+        // Whatever the API published; the const default covers the first
+        // paint, before the profile has loaded.
+        rules:
+            ref.read(profileControllerProvider).value?.onboarding.uploads ??
+            const UploadRules(),
+      ),
+      ...createProfileFields(
+        name: _name,
+        email: _email,
+        errors: _errors,
+        anchors: _anchors,
+        onFixed: _fixed,
+        dobText: _dob == null ? '' : formatDdMmYyyy(_dob!),
+        gender: _gender,
+        genders: _genders,
+        onPickDob: _pickDob,
+        onGenderChanged: (value) => setState(() {
+          _gender = value;
+          _errors.remove('gender');
+        }),
+        mobile: mobile ?? '',
+      ),
+      const SizedBox(height: 8),
+      HFPrimaryButton(label: 'SAVE & CONTINUE', busy: _busy, onPressed: _save),
+      WizardStatus(_status),
+    ];
   }
 }

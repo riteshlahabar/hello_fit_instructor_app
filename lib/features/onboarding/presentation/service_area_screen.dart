@@ -9,7 +9,9 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import '../data/service_location_providers.dart';
+import 'widgets/profile_form.dart';
 import 'widgets/radius_slider.dart';
 import 'widgets/service_areas_section.dart';
 import 'widgets/wizard_field.dart';
@@ -34,13 +36,12 @@ class ServiceAreaScreen extends ConsumerStatefulWidget {
   ConsumerState<ServiceAreaScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<ServiceAreaScreen> {
+class _State extends ConsumerState<ServiceAreaScreen> with ProfileForm {
   double _radius = 10;
   final _errors = FormErrors(const {'areas': 'Your service areas'});
   final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
-  bool _loaded = false;
 
   @override
   void dispose() {
@@ -48,11 +49,8 @@ class _State extends ConsumerState<ServiceAreaScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
+  @override
+  void prefill(InstructorProfile profile) {
     // Clamped because a profile saved under the old 1-30 slider may hold 1-4.
     _radius = (profile.travelRadiusKm ?? 10).toDouble().clamp(
       RadiusSlider.minKm,
@@ -105,9 +103,6 @@ class _State extends ConsumerState<ServiceAreaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
-    _prefill();
-
     return WizardScaffold(
       stepLabel: 'SERVICE SETUP',
       progress: 5 / 6,
@@ -117,39 +112,37 @@ class _State extends ConsumerState<ServiceAreaScreen> {
           'Your first area is your base — the travel distance is measured '
           'from it.',
       onBack: context.canPop() ? context.pop : null,
-      children: [
-        const WizardSectionLabel('WHERE YOU WORK'),
-        ServiceAreasSection(
-          error: _errors['areas'],
-          anchor: _anchors['areas'],
-          enabled: !_busy,
-          onStatus: (message) => setState(() => _status = message),
-        ),
-        const SizedBox(height: 14),
-        WizardField(
-          label: 'MAXIMUM TRAVEL DISTANCE FROM YOUR BASE AREA',
-          child: RadiusSlider(
-            value: _radius,
-            onChanged: (v) => setState(() => _radius = v),
-          ),
-        ),
-        const SizedBox(height: 8),
-        HFPrimaryButton(
-          label: 'SAVE & CONTINUE',
-          busy: _busy,
-          onPressed: _save,
-        ),
-        SizedBox(
-          height: 30,
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
-            ),
-          ),
-        ),
-      ],
+      children: profileForm(() => _fields),
     );
   }
+
+  List<Widget> get _fields => [
+    const WizardSectionLabel('WHERE YOU WORK'),
+    ServiceAreasSection(
+      error: _errors['areas'],
+      anchor: _anchors['areas'],
+      enabled: !_busy,
+      onStatus: (message) => setState(() => _status = message),
+    ),
+    const SizedBox(height: 14),
+    WizardField(
+      label: 'MAXIMUM TRAVEL DISTANCE FROM YOUR BASE AREA',
+      child: RadiusSlider(
+        value: _radius,
+        onChanged: (v) => setState(() => _radius = v),
+      ),
+    ),
+    const SizedBox(height: 8),
+    HFPrimaryButton(label: 'SAVE & CONTINUE', busy: _busy, onPressed: _save),
+    SizedBox(
+      height: 30,
+      child: Center(
+        child: Text(
+          _status,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 10, color: HFColors.primary),
+        ),
+      ),
+    ),
+  ];
 }

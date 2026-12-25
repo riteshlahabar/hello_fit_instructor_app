@@ -6,12 +6,12 @@ import '../../../core/dates/app_date.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
-import '../../../core/widgets/hf_refresh.dart';
-import '../../onboarding/presentation/widgets/load_retry.dart';
 import '../../onboarding/presentation/widgets/personal_extras_section.dart';
+import '../../onboarding/presentation/widgets/profile_form.dart';
 import '../../onboarding/presentation/widgets/service_areas_section.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
 import '../data/profile_providers.dart';
+import '../domain/instructor_profile.dart';
 import 'widgets/edit_profile_fields.dart';
 import 'widgets/edit_profile_form.dart';
 import 'widgets/edit_profile_photo.dart';
@@ -35,11 +35,10 @@ class EditProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<EditProfileScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<EditProfileScreen> {
+class _State extends ConsumerState<EditProfileScreen> with ProfileForm {
   final _form = EditProfileForm();
   String _status = '';
   bool _busy = false;
-  bool _loaded = false;
 
   @override
   void dispose() {
@@ -47,11 +46,8 @@ class _State extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
+  @override
+  void prefill(InstructorProfile profile) {
     _form.prefill(profile);
   }
 
@@ -96,9 +92,7 @@ class _State extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(profileControllerProvider);
     ref.watch(ownMobileProvider);
-    _prefill();
 
     return WizardScaffold(
       stepLabel: 'MY ACCOUNT',
@@ -109,19 +103,7 @@ class _State extends ConsumerState<EditProfileScreen> {
           'Keep your trainer profile up to date so clients can get to know '
           'you.',
       onBack: context.canPop() ? context.pop : null,
-      // No form until the profile is read: a blank one would be saved over
-      // the real details, the travel distance first of all.
-      children: switch (state) {
-        _ when _loaded => _fields,
-        AsyncError(:final error) => [
-          LoadRetry(
-            error: error,
-            onRetry: () => ref.invalidate(profileControllerProvider),
-          ),
-        ],
-        AsyncData() => _fields,
-        _ => const [HFLoadingRow()],
-      },
+      children: profileForm(() => _fields),
     );
   }
 

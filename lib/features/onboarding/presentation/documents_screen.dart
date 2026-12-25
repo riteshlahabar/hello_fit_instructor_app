@@ -8,11 +8,13 @@ import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
+import '../../../core/widgets/hf_refresh.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/instructor_profile.dart';
 import '../../profile/domain/upload_rules.dart';
 import '../domain/document_labels.dart';
 import 'widgets/document_list.dart';
+import 'widgets/load_retry.dart';
 import 'widgets/wizard_scaffold.dart';
 import 'widgets/wizard_status.dart';
 
@@ -118,10 +120,7 @@ class _State extends ConsumerState<DocumentsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(profileControllerProvider).value;
-    final required = profile?.onboarding.requiredDocuments ?? const <String>[];
-    final documents = profile?.documents ?? const <InstructorDocument>[];
-    final uploads = profile?.onboarding.uploads ?? const UploadRules();
+    final state = ref.watch(profileControllerProvider);
 
     return WizardScaffold(
       stepLabel: widget.inWizard ? 'STEP 5 OF 6' : 'MY ACCOUNT',
@@ -133,28 +132,46 @@ class _State extends ConsumerState<DocumentsScreen> {
           'goes live.',
       onBack: context.canPop() ? context.pop : null,
       onRefresh: () => ref.read(profileControllerProvider.notifier).refresh(),
-      children: [
-        DocumentList(
-          required: required,
-          documents: documents,
-          uploads: uploads,
-          // Still asked: a trainer who reaches this screen without a pick —
-          // an old profile deep-linked from the profile tab — would otherwise
-          // see a certificate row the server has no requirement for yet.
-          hasExperiencePick: profile?.experienceOption != null,
-          busyType: _busyType,
-          onUpload: _upload,
-          onDelete: _delete,
-          invalid: _invalid,
-          anchors: _anchors,
-        ),
-        const SizedBox(height: 16),
-        HFPrimaryButton(
-          label: widget.inWizard ? 'SAVE & CONTINUE' : 'DONE',
-          onPressed: _continue,
-        ),
-        WizardStatus(_status, fontSize: 10),
-      ],
+      // Nothing is typed here, so any failed read takes the place of the rows:
+      // held ones may miss the file just uploaded.
+      children: switch (state) {
+        AsyncError(:final error) => [_retry(error)],
+        AsyncValue(:final value, :final hasValue) when hasValue => _rows(value),
+        _ => const [HFLoadingRow()],
+      },
     );
   }
+
+  Widget _retry(Object error) => LoadRetry(
+    error: error,
+    onRetry: () => ref.invalidate(profileControllerProvider),
+  );
+
+  /// The button stays when only the files could not be read: what is missing
+  /// is the server's answer, and that one arrived.
+  List<Widget> _rows(InstructorProfile? profile) => [
+    if (profile?.documentsError case final error?)
+      _retry(error)
+    else
+      DocumentList(
+        required: profile?.onboarding.requiredDocuments ?? const [],
+        documents: profile?.documents ?? const [],
+        uploads: profile?.onboarding.uploads ?? const UploadRules(),
+        // Still asked: a trainer who reaches this screen without a pick —
+        // an old profile deep-linked from the profile tab — would otherwise
+        // see a certificate row the server has no requirement for yet.
+        hasExperiencePick: profile?.experienceOption != null,
+        busyType: _busyType,
+        onUpload: _upload,
+        onDelete: _delete,
+        invalid: _invalid,
+        anchors: _anchors,
+      ),
+    const SizedBox(height: 16),
+    HFPrimaryButton(
+      label: widget.inWizard ? 'SAVE & CONTINUE' : 'DONE',
+      onPressed: _continue,
+    ),
+    WizardStatus(_status, fontSize: 10),
+  ];
 }

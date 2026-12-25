@@ -8,10 +8,12 @@ import '../../../core/network/api_result.dart';
 import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import 'widgets/address_controllers.dart';
 import 'widgets/address_form_block.dart';
 import 'widgets/emergency_contact_block.dart';
 import 'widgets/personal_extras_section.dart';
+import 'widgets/profile_form.dart';
 import 'widgets/wizard_scaffold.dart';
 import 'widgets/wizard_status.dart';
 
@@ -38,7 +40,7 @@ class PersonalInfoScreen extends ConsumerStatefulWidget {
   ConsumerState<PersonalInfoScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<PersonalInfoScreen> {
+class _State extends ConsumerState<PersonalInfoScreen> with ProfileForm {
   final _permanent = AddressControllers();
   final _current = AddressControllers(prefix: 'current');
   final _iceName = TextEditingController();
@@ -49,7 +51,6 @@ class _State extends ConsumerState<PersonalInfoScreen> {
   final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
-  bool _loaded = false;
 
   @override
   void dispose() {
@@ -61,12 +62,8 @@ class _State extends ConsumerState<PersonalInfoScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
-
+  @override
+  void prefill(InstructorProfile profile) {
     final contact = profile.contact;
     _permanent.addressLine.text = contact.addressLine ?? '';
     _permanent.landmark.text = contact.landmark ?? '';
@@ -145,9 +142,6 @@ class _State extends ConsumerState<PersonalInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
-    _prefill();
-
     return WizardScaffold(
       stepLabel: 'STEP 2 OF 6',
       progress: 2 / 6,
@@ -156,36 +150,34 @@ class _State extends ConsumerState<PersonalInfoScreen> {
           'Complete your personal details so clients can connect with you and '
           'find the right trainer.',
       onBack: context.canPop() ? context.pop : null,
-      children: [
-        const WizardSectionLabel('PERMANENT ADDRESS'),
-        AddressFormBlock(
-          controllers: _permanent,
-          errors: _errors,
-          pincodeRequired: true,
-          anchors: _anchors,
-        ),
-        ...personalExtrasFields(
-          current: _current,
-          sameAddress: _sameAddress,
-          onSameChanged: _setSameAddress,
-          iceName: _iceName,
-          iceMobile: _iceMobile,
-          iceRelation: _iceRelation,
-          onRelationChanged: (value) => setState(() {
-            _iceRelation = value;
-            _errors.remove('emergencyContactRelation');
-          }),
-          errors: _errors,
-          anchors: _anchors,
-        ),
-        const SizedBox(height: 8),
-        HFPrimaryButton(
-          label: 'SAVE & CONTINUE',
-          busy: _busy,
-          onPressed: _save,
-        ),
-        WizardStatus(_status),
-      ],
+      children: profileForm(() => _fields),
     );
   }
+
+  List<Widget> get _fields => [
+    const WizardSectionLabel('PERMANENT ADDRESS'),
+    AddressFormBlock(
+      controllers: _permanent,
+      errors: _errors,
+      pincodeRequired: true,
+      anchors: _anchors,
+    ),
+    ...personalExtrasFields(
+      current: _current,
+      sameAddress: _sameAddress,
+      onSameChanged: _setSameAddress,
+      iceName: _iceName,
+      iceMobile: _iceMobile,
+      iceRelation: _iceRelation,
+      onRelationChanged: (value) => setState(() {
+        _iceRelation = value;
+        _errors.remove('emergencyContactRelation');
+      }),
+      errors: _errors,
+      anchors: _anchors,
+    ),
+    const SizedBox(height: 8),
+    HFPrimaryButton(label: 'SAVE & CONTINUE', busy: _busy, onPressed: _save),
+    WizardStatus(_status),
+  ];
 }

@@ -27,6 +27,7 @@ class InstructorProfile {
     this.experienceOption,
     this.serviceAreaCount = 0,
     this.photoUrl,
+    this.documentsError,
   });
 
   factory InstructorProfile.fromJson(
@@ -59,6 +60,11 @@ class InstructorProfile {
   final List<String> specialisations;
   final OnboardingStatus onboarding;
   final List<InstructorDocument> documents;
+
+  /// Why [documents] could not be read, when it could not: the list is then
+  /// unknown, not empty. What is still owed is not affected — the server says
+  /// that itself, in `onboarding.missingDocuments`.
+  final String? documentsError;
 
   /// The address and professional-background columns (19 Nov 2026).
   final ProfileContact contact;
@@ -114,25 +120,26 @@ class InstructorProfile {
   InstructorProfile withDocuments(
     List<InstructorDocument> docs, {
     String? mobile,
-  }) =>
-      InstructorProfile(
-        name: name,
-        experienceYears: experienceYears,
-        languages: languages,
-        specialisations: specialisations,
-        onboarding: onboarding,
-        documents: docs,
-        contact: contact,
-        bio: bio,
-        email: email,
-        mobile: this.mobile ?? mobile,
-        gender: gender,
-        dob: dob,
-        travelRadiusKm: travelRadiusKm,
-        experienceOption: experienceOption,
-        serviceAreaCount: serviceAreaCount,
-        photoUrl: photoUrl,
-      );
+    String? documentsError,
+  }) => InstructorProfile(
+    name: name,
+    experienceYears: experienceYears,
+    languages: languages,
+    specialisations: specialisations,
+    onboarding: onboarding,
+    documents: docs,
+    contact: contact,
+    bio: bio,
+    email: email,
+    mobile: this.mobile ?? mobile,
+    gender: gender,
+    dob: dob,
+    travelRadiusKm: travelRadiusKm,
+    experienceOption: experienceOption,
+    serviceAreaCount: serviceAreaCount,
+    photoUrl: photoUrl,
+    documentsError: documentsError,
+  );
 }
 
 List<String> _strings(dynamic value) => switch (value) {

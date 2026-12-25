@@ -104,7 +104,11 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
       // The write routes answer without documents; keep the ones we hold.
       final held = state.value;
       state = AsyncData(
-        data.withDocuments(held?.documents ?? const [], mobile: held?.mobile),
+        data.withDocuments(
+          held?.documents ?? const [],
+          mobile: held?.mobile,
+          documentsError: held?.documentsError,
+        ),
       );
     }
     return result;

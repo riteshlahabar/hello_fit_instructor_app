@@ -10,8 +10,10 @@ import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_providers.dart';
 import '../../catalog/domain/service_category.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import '../data/specialisation_submitter.dart';
 import 'widgets/category_pick_list.dart';
+import 'widgets/profile_form.dart';
 import 'widgets/wizard_field_error.dart';
 import 'widgets/wizard_scaffold.dart';
 import 'widgets/wizard_status.dart';
@@ -35,13 +37,12 @@ class SpecialisationScreen extends ConsumerStatefulWidget {
   ConsumerState<SpecialisationScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<SpecialisationScreen> {
+class _State extends ConsumerState<SpecialisationScreen> with ProfileForm {
   final _selected = <String>{};
   final _errors = FormErrors(const {'categories': 'Your categories'});
   final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
-  bool _loaded = false;
 
   @override
   void dispose() {
@@ -49,11 +50,8 @@ class _State extends ConsumerState<SpecialisationScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
+  @override
+  void prefill(InstructorProfile profile) {
     _selected.addAll(profile.specialisations);
   }
 
@@ -90,9 +88,6 @@ class _State extends ConsumerState<SpecialisationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
-    _prefill();
-
     return WizardScaffold(
       stepLabel: 'STEP 4 OF 6',
       progress: 4 / 6,
@@ -103,43 +98,41 @@ class _State extends ConsumerState<SpecialisationScreen> {
       onBack: context.canPop() ? context.pop : null,
       // The master, not the profile: `_selected` is a draft.
       onRefresh: () => ref.refresh(serviceCategoriesProvider.future),
-      children: [
-        const WizardSectionLabel('CHOOSE YOUR CATEGORIES *'),
-        FieldAnchor(
-          node: _anchors['categories'],
-          child: CategoryPickList(
-            selectedNames: _selected,
-            onToggle: _toggleCategory,
-          ),
-        ),
-        WizardFieldError(_errors['categories']),
-        const SizedBox(height: 6),
-        Text(
-          _tally,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF75695E),
-          ),
-        ),
-        const SizedBox(height: 6),
-        // Said plainly, because the screen used to ask and no longer does:
-        // a trainer who looked for the service list should know where it went.
-        const Text(
-          'The services you deliver inside these categories are set by the '
-          'HelloFit team after your profile is approved.',
-          style: TextStyle(fontSize: 10, height: 1.5, color: HFColors.muted),
-        ),
-        const SizedBox(height: 16),
-        HFPrimaryButton(
-          label: 'SAVE & CONTINUE',
-          busy: _busy,
-          onPressed: _save,
-        ),
-        WizardStatus(_status),
-      ],
+      children: profileForm(() => _fields),
     );
   }
+
+  List<Widget> get _fields => [
+    const WizardSectionLabel('CHOOSE YOUR CATEGORIES *'),
+    FieldAnchor(
+      node: _anchors['categories'],
+      child: CategoryPickList(
+        selectedNames: _selected,
+        onToggle: _toggleCategory,
+      ),
+    ),
+    WizardFieldError(_errors['categories']),
+    const SizedBox(height: 6),
+    Text(
+      _tally,
+      style: const TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: Color(0xFF75695E),
+      ),
+    ),
+    const SizedBox(height: 6),
+    // Said plainly, because the screen used to ask and no longer does:
+    // a trainer who looked for the service list should know where it went.
+    const Text(
+      'The services you deliver inside these categories are set by the '
+      'HelloFit team after your profile is approved.',
+      style: TextStyle(fontSize: 10, height: 1.5, color: HFColors.muted),
+    ),
+    const SizedBox(height: 16),
+    HFPrimaryButton(label: 'SAVE & CONTINUE', busy: _busy, onPressed: _save),
+    WizardStatus(_status),
+  ];
 
   String get _tally {
     final c = _selected.length;

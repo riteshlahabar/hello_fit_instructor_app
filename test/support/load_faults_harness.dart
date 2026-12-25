@@ -75,8 +75,9 @@ class FlakyClients extends FakeClientsRepository {
 Future<void> pumpRouted(
   WidgetTester tester,
   Widget screen,
-  List<Override> overrides,
-) async {
+  List<Override> overrides, {
+  bool settle = true,
+}) async {
   tester.view.physicalSize = const Size(540, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -99,7 +100,7 @@ Future<void> pumpRouted(
       child: MaterialApp.router(routerConfig: router),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 Future<void> tryAgain(WidgetTester tester) async {

@@ -8,10 +8,12 @@ import '../../../core/network/api_result.dart';
 import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
+import '../../profile/domain/instructor_profile.dart';
 import '../data/experience_options_providers.dart';
 import '../domain/experience_option.dart';
 import '../domain/professional_options.dart';
 import 'widgets/experience_section.dart';
+import 'widgets/profile_form.dart';
 import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
 import 'widgets/wizard_status.dart';
@@ -30,7 +32,7 @@ class ProfessionalScreen extends ConsumerStatefulWidget {
   ConsumerState<ProfessionalScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<ProfessionalScreen> {
+class _State extends ConsumerState<ProfessionalScreen> with ProfileForm {
   final _institute = TextEditingController();
 
   /// "About me" — pages 23 and 66 show it, registration never asked for it,
@@ -48,7 +50,6 @@ class _State extends ConsumerState<ProfessionalScreen> {
   String _status = '';
   bool _busy = false;
   bool _savingExperience = false;
-  bool _loaded = false;
 
   @override
   void dispose() {
@@ -58,11 +59,8 @@ class _State extends ConsumerState<ProfessionalScreen> {
     super.dispose();
   }
 
-  void _prefill() {
-    if (_loaded) return;
-    final profile = ref.read(profileControllerProvider).value;
-    if (profile == null) return;
-    _loaded = true;
+  @override
+  void prefill(InstructorProfile profile) {
     _clientBand = profile.contact.clientsTrainedBand;
     _institute.text = profile.contact.institute ?? '';
     _bio.text = profile.bio ?? '';
@@ -124,9 +122,6 @@ class _State extends ConsumerState<ProfessionalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(profileControllerProvider).value;
-    _prefill();
-
     return WizardScaffold(
       stepLabel: 'STEP 3 OF 6',
       progress: 3 / 6,
@@ -141,57 +136,59 @@ class _State extends ConsumerState<ProfessionalScreen> {
         ref.invalidate(experienceOptionsProvider);
         await ref.read(profileControllerProvider.notifier).refresh();
       },
-      children: [
-        // No 'YOUR BACKGROUND' label above it: [ExperienceSection] draws its
-        // own starred heading, and two stacked labels read as a mistake.
-        ExperienceSection(
-          selectedKey: profile?.experienceOption,
-          busy: _savingExperience,
-          error: _errors['experience'] ?? '',
-          onPick: _pickExperience,
-          anchor: _anchors['experience'],
-        ),
-        WizardField(
-          label: 'CLIENTS TRAINED',
-          child: WizardDropdown<String>(
-            value: _clientBand,
-            hint: 'Select a range',
-            items: ProfessionalOptions.clients,
-            onChanged: (v) => setState(() => _clientBand = v),
-          ),
-        ),
-        WizardField(
-          label: 'CERTIFICATION / INSTITUTE NAME',
-          child: WizardInput(
-            controller: _institute,
-            hint: 'Enter institute or certification provider',
-          ),
-        ),
-        WizardField(
-          label: 'ABOUT ME',
-          required: true,
-          error: _errors['bio'],
-          anchor: _anchors['bio'],
-          child: WizardInput(
-            controller: _bio,
-            hint: 'How you train, who you train, what a session feels like',
-            maxLines: 4,
-            maxLength: 600,
-            onChanged: (_) {
-              if (_errors['bio'] != null) {
-                setState(() => _errors.remove('bio'));
-              }
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        HFPrimaryButton(
-          label: 'SAVE & CONTINUE',
-          busy: _busy || _savingExperience,
-          onPressed: _save,
-        ),
-        WizardStatus(_status, fontSize: 10),
-      ],
+      children: profileForm(() => _fields),
     );
   }
+
+  List<Widget> get _fields => [
+    // No 'YOUR BACKGROUND' label above it: [ExperienceSection] draws its
+    // own starred heading, and two stacked labels read as a mistake.
+    ExperienceSection(
+      selectedKey: ref.watch(profileControllerProvider).value?.experienceOption,
+      busy: _savingExperience,
+      error: _errors['experience'] ?? '',
+      onPick: _pickExperience,
+      anchor: _anchors['experience'],
+    ),
+    WizardField(
+      label: 'CLIENTS TRAINED',
+      child: WizardDropdown<String>(
+        value: _clientBand,
+        hint: 'Select a range',
+        items: ProfessionalOptions.clients,
+        onChanged: (v) => setState(() => _clientBand = v),
+      ),
+    ),
+    WizardField(
+      label: 'CERTIFICATION / INSTITUTE NAME',
+      child: WizardInput(
+        controller: _institute,
+        hint: 'Enter institute or certification provider',
+      ),
+    ),
+    WizardField(
+      label: 'ABOUT ME',
+      required: true,
+      error: _errors['bio'],
+      anchor: _anchors['bio'],
+      child: WizardInput(
+        controller: _bio,
+        hint: 'How you train, who you train, what a session feels like',
+        maxLines: 4,
+        maxLength: 600,
+        onChanged: (_) {
+          if (_errors['bio'] != null) {
+            setState(() => _errors.remove('bio'));
+          }
+        },
+      ),
+    ),
+    const SizedBox(height: 8),
+    HFPrimaryButton(
+      label: 'SAVE & CONTINUE',
+      busy: _busy || _savingExperience,
+      onPressed: _save,
+    ),
+    WizardStatus(_status, fontSize: 10),
+  ];
 }

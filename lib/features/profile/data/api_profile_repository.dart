@@ -40,6 +40,9 @@ class ApiProfileRepository implements ProfileRepository {
 
   /// Two calls: the profile, then its documents. The profile route does not
   /// embed them, and every screen that shows a checklist needs both.
+  ///
+  /// Failed documents do not fail the profile: every screen reads this, and
+  /// only page 16 needs the files.
   @override
   Future<ApiResult<InstructorProfile>> load() async {
     final profile = await _api.get('/app/instructor/profile', parse: _profile);
@@ -48,7 +51,13 @@ class ApiProfileRepository implements ProfileRepository {
         '/app/instructor/documents',
         parse: _documents,
       );
-      return ApiSuccess(data.withDocuments(docs.valueOrNull ?? const []));
+      return ApiSuccess(switch (docs) {
+        ApiSuccess(data: final list) => data.withDocuments(list),
+        ApiFailure(:final message) => data.withDocuments(
+          const [],
+          documentsError: message,
+        ),
+      });
     }
     return profile;
   }
