@@ -66,6 +66,7 @@ class EarningsScreen extends ConsumerWidget {
           (rupees(summary.pendingAmount), 'Pending'),
           (rupees(summary.paidToDate), 'Paid out'),
         ],
+        tints: const [HFTileTint.ok, HFTileTint.amber, HFTileTint.blue],
       ),
       const SizedBox(height: 7),
       HFCountTiles(
@@ -74,6 +75,7 @@ class EarningsScreen extends ConsumerWidget {
           (rupees(summary.averagePerSession), 'Average'),
           (rupees(summary.withheldAmount), 'Withheld'),
         ],
+        tints: const [HFTileTint.violet, HFTileTint.teal, HFTileTint.warn],
       ),
       const HFSectionHead(title: 'Monthly earnings'),
       HFCard(child: EarningsChart(bars: summary.chart)),

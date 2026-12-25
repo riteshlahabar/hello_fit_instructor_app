@@ -40,6 +40,17 @@ abstract final class HFColors {
   static const tileWarnBg = Color(0xFFFFF0E8);
   static const tileWarnInk = Color(0xFFA43D2B);
 
+  // Earnings gives each of its six tiles its own colour (client, 25-12-2026).
+  // Backgrounds from the customer app's Explore rows; inks darkened to read.
+  static const tileAmberBg = Color(0xFFFBEBCB);
+  static const tileAmberInk = Color(0xFF85560C);
+  static const tileBlueBg = Color(0xFFE3E8FA);
+  static const tileBlueInk = Color(0xFF3B4A9C);
+  static const tileVioletBg = Color(0xFFEEE6F8);
+  static const tileVioletInk = Color(0xFF65479A);
+  static const tileTealBg = Color(0xFFDDF0EF);
+  static const tileTealInk = Color(0xFF1F6568);
+
   // The unfilled part of a progress arc — page 47's `.track` background, the
   // pack's own groove colour. The filled part is always `primary`.
   static const ringTrack = Color(0xFFEEE3D8);

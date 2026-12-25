@@ -1,32 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'hf_tile_tint.dart';
 
-/// What a count tile is counting, which is what gives it its colour.
-///
-/// The three tints are `HFStatusPill`'s own, so a trainer reads the same
-/// colour as the same meaning wherever it appears.
-enum HFTileTint {
-  /// A plain total — grey. Nothing is owed and nothing is finished.
-  neutral(HFColors.tileNeutralBg, HFColors.tileNeutralInk),
-
-  /// Confirmed, completed, done — green.
-  ok(HFColors.tileOkBg, HFColors.tileOkInk),
-
-  /// Still to happen or still owed an answer — orange.
-  warn(HFColors.tileWarnBg, HFColors.tileWarnInk);
-
-  const HFTileTint(this.background, this.ink);
-
-  final Color background;
-  final Color ink;
-}
+export 'hf_tile_tint.dart';
 
 /// `.summary` / `.stats` — the row of small count tiles above a list.
 ///
-/// **[tints] is opt-in** (client, 27-11-2026). Pages 30 and 39 were asked for
-/// in colour; Dashboard and Earnings draw this same widget and were not, so
-/// colour is passed in by the screen that wants it rather than applied here.
+/// **[tints] is opt-in** (client, 27-11-2026): colour is passed in by the
+/// screen that wants it — pages 30 and 39, and Earnings since 25-12-2026.
 /// One tint per tile, in the same order; a shorter list leaves the rest plain.
 class HFCountTiles extends StatelessWidget {
   const HFCountTiles({super.key, required this.tiles, this.tints = const []});
@@ -62,7 +44,7 @@ class HFCountTiles extends StatelessWidget {
   }
 }
 
-/// One tile. Plain with no tint, so Dashboard and Earnings are unchanged.
+/// One tile. Plain with no tint.
 class _Tile extends StatelessWidget {
   const _Tile({required this.value, required this.label, this.tint});
 
