@@ -53,8 +53,9 @@ final bookingDetailProvider = FutureProvider.family<BookingDetail, String>((
     ApiSuccess(:final data) => data,
     ApiFailure(:final message) => throw Exception(message),
   };
-  // As above: page 32 shows the message at once and waits for a pull.
-}, retry: (_, _) => null);
+  // Riverpod's own retry stays on: a drop right after Start or End session
+  // must not leave the old buttons up. Page 32 shows the error meanwhile.
+});
 
 /// The §4.7 request list. Page 31's inbox was deleted on 23-11-2026, so this
 /// now feeds only [requestByIdProvider] for pages 33 and 34.

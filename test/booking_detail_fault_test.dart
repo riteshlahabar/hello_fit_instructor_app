@@ -39,14 +39,26 @@ void main() {
     expect(find.text(offline), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
-    // Nothing is asked again behind the trainer's back.
-    await tester.pump(const Duration(minutes: 1));
-    expect(repo.calls, 1);
-
     repo.down = false;
     await pullDown(tester);
-    expect(repo.calls, 2);
     expect(find.text(offline), findsNothing);
+    expect(find.text('Session information'), findsOneWidget);
+  });
+
+  testWidgets('back online, it recovers without a pull', (tester) async {
+    final repo = _FlakyDetail();
+    await pumpRouted(
+      tester,
+      const BookingDetailScreen(sessionId: 's1'),
+      tabOverridesWith(bookings: repo),
+      settle: false,
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(offline), findsOneWidget);
+
+    repo.down = false;
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
     expect(find.text('Session information'), findsOneWidget);
   });
 }

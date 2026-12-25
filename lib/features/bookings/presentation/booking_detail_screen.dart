@@ -43,10 +43,13 @@ class BookingDetailScreen extends ConsumerWidget {
         detail: value,
         onRefresh: refresh,
       ),
-      AsyncError(:final error) => _Frame(
+      // True from the first failure, while Riverpod still tries again behind it.
+      _ when detail.hasError => _Frame(
         onRefresh: refresh,
         children: [
-          HFEmptyPanel(message: '$error'.replaceFirst('Exception: ', '')),
+          HFEmptyPanel(
+            message: '${detail.error}'.replaceFirst('Exception: ', ''),
+          ),
         ],
       ),
       _ => _Frame(onRefresh: refresh, children: const [HFLoadingRow()]),
