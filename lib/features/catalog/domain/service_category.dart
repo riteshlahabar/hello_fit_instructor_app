@@ -25,7 +25,8 @@ class ServiceCategory {
   final String id;
   final String name;
 
-  /// An emoji or glyph the admin set; null means the tile draws its own.
+  /// An emoji, or an icon's name such as `yoga`; null means the tile draws
+  /// its own. See `CategoryGlyph`.
   final String? icon;
   final String? description;
   final int serviceCount;
@@ -40,10 +41,6 @@ class ServiceCategory {
           (json['_count'] as Map<String, dynamic>?)?['services'] as int? ?? 0,
     );
   }
-
-  /// Falls back to the generic glyph when the admin has not set one, so a
-  /// freshly added category is never a blank tile.
-  String get symbol => (icon == null || icon!.isEmpty) ? '🏋️' : icon!;
 
   /// The tile's second line. The HTML had a hand-written caption per tile;
   /// the master's own description replaces it, and when there is none the

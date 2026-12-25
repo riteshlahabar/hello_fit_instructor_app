@@ -37,6 +37,7 @@ class _State extends ConsumerState<CreateProfileScreen> {
   File? _photo;
   String? _nameError;
   String? _emailError;
+  String? _dobError;
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
@@ -92,9 +93,10 @@ class _State extends ConsumerState<CreateProfileScreen> {
       _emailError = email.isEmpty || isEmailish(email)
           ? null
           : 'Enter a valid email address';
+      _dobError = _dob == null ? 'Enter your date of birth' : null;
       _status = '';
     });
-    if (_nameError != null || _emailError != null) return;
+    if (_nameError != null || _emailError != null || _dobError != null) return;
 
     setState(() => _busy = true);
     final outcome =
@@ -163,6 +165,7 @@ class _State extends ConsumerState<CreateProfileScreen> {
           onEmailChanged: () {
             if (_emailError != null) setState(() => _emailError = null);
           },
+          dobError: _dob == null ? _dobError : null,
           dobText: _dob == null ? '' : formatDdMmYyyy(_dob!),
           gender: _gender,
           genders: _genders,

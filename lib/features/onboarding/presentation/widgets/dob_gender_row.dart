@@ -11,6 +11,8 @@ class DobGenderRow extends StatelessWidget {
     required this.genders,
     required this.onPickDob,
     required this.onGenderChanged,
+    this.dobRequired = false,
+    this.dobError,
   });
 
   final String dobText;
@@ -18,6 +20,8 @@ class DobGenderRow extends StatelessWidget {
   final Map<String, String> genders;
   final VoidCallback onPickDob;
   final ValueChanged<String?> onGenderChanged;
+  final bool dobRequired;
+  final String? dobError;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +30,8 @@ class DobGenderRow extends StatelessWidget {
       children: [
         Expanded(
           child: WizardField(
-            label: 'DATE OF BIRTH',
+            label: dobRequired ? 'DATE OF BIRTH *' : 'DATE OF BIRTH',
+            error: dobError,
             child: InkWell(
               onTap: onPickDob,
               child: IgnorePointer(

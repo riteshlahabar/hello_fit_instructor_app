@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/tokens.dart';
 import '../../../catalog/domain/service_category.dart';
+import 'category_glyph.dart';
 
 /// `.specialty` from page 15 — symbol, name over caption, tick when chosen.
 ///
@@ -37,7 +38,7 @@ class SpecialtyTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Text(category.symbol, style: const TextStyle(fontSize: 18)),
+              CategoryGlyph(category: category),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(

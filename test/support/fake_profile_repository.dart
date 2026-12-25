@@ -14,11 +14,13 @@ class FakeProfileRepository implements ProfileRepository {
     this.stage = 'APPROVED',
     this.bankAccount,
     this.mobile,
+    this.noDob = false,
   });
 
   final String stage;
   final BankAccount? bankAccount;
   String? mobile;
+  final bool noDob;
 
   InstructorProfile get _profile => InstructorProfile(
     name: 'Tejas Joshi',
@@ -30,7 +32,7 @@ class FakeProfileRepository implements ProfileRepository {
     travelRadiusKm: 12,
     experienceOption: 'PT_2Y_PLUS',
     gender: 'MALE',
-    dob: DateTime(1994, 3, 2),
+    dob: noDob ? null : DateTime(1994, 3, 2),
     onboarding: OnboardingStatus(
       stage: stage,
       progressPercent: 100,

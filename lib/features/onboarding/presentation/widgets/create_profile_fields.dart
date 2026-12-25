@@ -16,6 +16,7 @@ List<Widget> createProfileFields({
   required String? emailError,
   required VoidCallback onNameChanged,
   required VoidCallback onEmailChanged,
+  required String? dobError,
   required String dobText,
   required String? gender,
   required Map<String, String> genders,
@@ -47,7 +48,11 @@ List<Widget> createProfileFields({
       onChanged: (_) => onEmailChanged(),
     ),
   ),
+  // Required (client, 25-12-2026): `wizard_resume.dart` sends an applicant
+  // without one back to this page.
   DobGenderRow(
+    dobRequired: true,
+    dobError: dobError,
     dobText: dobText,
     gender: gender,
     genders: genders,
