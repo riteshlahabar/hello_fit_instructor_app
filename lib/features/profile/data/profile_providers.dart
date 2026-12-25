@@ -54,7 +54,7 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
   }
 
   Future<ApiResult<InstructorProfile>> save(Map<String, dynamic> changes) =>
-      _run(() => _repo.update(changes));
+      _run(() => _repo.update(changes), email: changes['email'] as String?);
 
   Future<ApiResult<InstructorProfile>> submitForReview() =>
       _run(_repo.submitForReview);
@@ -95,18 +95,22 @@ class ProfileController extends AsyncNotifier<InstructorProfile?> {
   }
 
   /// Runs a write, then puts the returned profile straight into state so the
-  /// next screen does not have to re-fetch.
+  /// next screen does not have to re-fetch. [email] is the one this write sent,
+  /// when it sent one: the reply does not say it back.
   Future<ApiResult<InstructorProfile>> _run(
-    Future<ApiResult<InstructorProfile>> Function() call,
-  ) async {
+    Future<ApiResult<InstructorProfile>> Function() call, {
+    String? email,
+  }) async {
     final result = await call();
     if (result case ApiSuccess(:final data)) {
-      // The write routes answer without documents; keep the ones we hold.
+      // The write routes answer without the documents, the login number or the
+      // email; keep the ones we hold.
       final held = state.value;
       state = AsyncData(
         data.withDocuments(
           held?.documents ?? const [],
           mobile: held?.mobile,
+          email: email ?? held?.email,
           documentsError: held?.documentsError,
         ),
       );

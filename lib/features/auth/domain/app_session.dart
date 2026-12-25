@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/dates/app_date.dart';
+
 /// The signed-in person, as `POST /auth/otp/verify` returns them
 /// (`AppSession` in `auth.service.ts`).
 @immutable
@@ -53,9 +55,9 @@ class OtpChallenge {
 
   factory OtpChallenge.fromJson(Map<String, dynamic> json) => OtpChallenge(
     sent: json['sent'] as bool? ?? false,
-    expiresAt: json['expiresAt'] == null
-        ? null
-        : DateTime.tryParse('${json['expiresAt']}'),
+    // A timestamp: `dd-mm-yyyy HH:mm:ss`, or the ISO the API still sends.
+    expiresAt:
+        parseApiDateTime(json['expiresAt']) ?? parseApiDate(json['expiresAt']),
     devCode: json['devCode'] as String?,
   );
 

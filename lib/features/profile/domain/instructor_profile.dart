@@ -70,7 +70,8 @@ class InstructorProfile {
   final ProfileContact contact;
 
   /// A User column, flattened onto the own-profile response so page 66's box
-  /// can show the address already on file (client, 20-11-2026).
+  /// can show the address already on file (client, 20-11-2026). Like [mobile],
+  /// only the profile read carries it.
   final String? email;
 
   /// The login number, also a User column. Only the profile read carries it;
@@ -115,11 +116,12 @@ class InstructorProfile {
     return (words.first[0] + last).toUpperCase();
   }
 
-  /// The write routes answer without the documents or the login number, so
-  /// both are carried over from the profile already held.
+  /// The write routes answer without the documents, the login number or the
+  /// email, so all three are carried over from the profile already held.
   InstructorProfile withDocuments(
     List<InstructorDocument> docs, {
     String? mobile,
+    String? email,
     String? documentsError,
   }) => InstructorProfile(
     name: name,
@@ -130,7 +132,7 @@ class InstructorProfile {
     documents: docs,
     contact: contact,
     bio: bio,
-    email: email,
+    email: this.email ?? email,
     mobile: this.mobile ?? mobile,
     gender: gender,
     dob: dob,
