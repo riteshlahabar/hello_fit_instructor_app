@@ -17,4 +17,6 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>(
 /// What the dashboard watches.
 final dashboardSummaryProvider = FutureProvider<DashboardSummary>(
   (ref) => ref.watch(dashboardRepositoryProvider).load(),
+  // A failed read shows its message at once and waits for a pull.
+  retry: (_, _) => null,
 );

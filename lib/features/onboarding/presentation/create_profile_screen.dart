@@ -58,6 +58,9 @@ class _State extends ConsumerState<CreateProfileScreen> with ProfileForm {
   }
 
   @override
+  bool get isLandingStep => true;
+
+  @override
   void prefill(InstructorProfile profile) {
     _name.text = profile.name;
     _email.text = profile.email ?? '';

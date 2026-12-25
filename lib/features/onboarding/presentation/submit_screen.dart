@@ -7,6 +7,7 @@ import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/trainer_rules_providers.dart';
+import 'widgets/load_retry.dart';
 import 'widgets/rules_signature_section.dart';
 import 'widgets/signature_controller.dart';
 import 'widgets/submit_pieces.dart';
@@ -127,7 +128,8 @@ class _State extends ConsumerState<SubmitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final onboarding = ref.watch(profileControllerProvider).value?.onboarding;
+    final profile = ref.watch(profileControllerProvider);
+    final onboarding = profile.value?.onboarding;
     final blockers = onboarding?.blockersToShow ?? const <String>[];
     final canSubmit = onboarding?.readyApartFromCodeOfConduct ?? false;
 
@@ -150,16 +152,7 @@ class _State extends ConsumerState<SubmitScreen> {
         return ref.read(profileControllerProvider.notifier).refresh();
       },
       children: [
-        const WizardSectionLabel('WHAT HAPPENS NEXT'),
-        const SubmitStep(
-          label: 'Ready to submit',
-          icon: Icons.check_circle_outline_rounded,
-        ),
-        const SubmitStep(
-          label: 'Pending review',
-          icon: Icons.hourglass_empty_rounded,
-        ),
-        const SubmitStep(label: 'Team approval', icon: Icons.verified_outlined),
+        ...submitSteps,
         if (blockers.isNotEmpty) ...[
           const SizedBox(height: 10),
           const WizardSectionLabel('STILL NEEDED'),
@@ -178,15 +171,22 @@ class _State extends ConsumerState<SubmitScreen> {
           onChanged: (value) => setState(() => _accepted = value),
         ),
         const SizedBox(height: 10),
-        HFPrimaryButton(
-          label: 'SUBMIT FOR VERIFICATION',
-          busy: _busy,
-          onPressed: canSubmit
-              ? (_accepted ? _submit : null)
-              : blockers.isEmpty
-              ? null
-              : () => showMissingFields(context, blockers),
-        ),
+        // Unread, there is nothing to judge the button by.
+        if (profile case AsyncError(value: null, :final error))
+          LoadRetry(
+            error: error,
+            onRetry: () => ref.invalidate(profileControllerProvider),
+          )
+        else
+          HFPrimaryButton(
+            label: 'SUBMIT FOR VERIFICATION',
+            busy: _busy,
+            onPressed: canSubmit
+                ? (_accepted ? _submit : null)
+                : blockers.isEmpty
+                ? null
+                : () => showMissingFields(context, blockers),
+          ),
         WizardStatus(_status, fontSize: 10),
       ],
     );

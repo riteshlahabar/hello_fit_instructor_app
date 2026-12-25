@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/tokens.dart';
+import 'wizard_scaffold.dart';
+
+/// Page 21's "what happens next" lines.
+const submitSteps = <Widget>[
+  WizardSectionLabel('WHAT HAPPENS NEXT'),
+  SubmitStep(
+    label: 'Ready to submit',
+    icon: Icons.check_circle_outline_rounded,
+  ),
+  SubmitStep(label: 'Pending review', icon: Icons.hourglass_empty_rounded),
+  SubmitStep(label: 'Team approval', icon: Icons.verified_outlined),
+];
 
 /// One "what happens next" line of page 21.
 class SubmitStep extends StatelessWidget {
