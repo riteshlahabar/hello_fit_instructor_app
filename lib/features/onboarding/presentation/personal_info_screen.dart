@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import 'widgets/address_controllers.dart';
@@ -11,6 +13,7 @@ import 'widgets/address_form_block.dart';
 import 'widgets/emergency_contact_block.dart';
 import 'widgets/personal_extras_section.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 13 — Personal Information. Step 2 of 6.
 ///
@@ -26,6 +29,8 @@ import 'widgets/wizard_scaffold.dart';
 /// The five address fields live in [AddressFormBlock] and their controllers in
 /// [AddressControllers], so this file holds the step's rules rather than ten
 /// near-identical `WizardField`s.
+/// Everything but the landmarks and the current address's PIN is required: it
+/// is what `wizard_resume.dart` sends an applicant back here for.
 class PersonalInfoScreen extends ConsumerStatefulWidget {
   const PersonalInfoScreen({super.key});
 
@@ -40,7 +45,8 @@ class _State extends ConsumerState<PersonalInfoScreen> {
   final _iceMobile = TextEditingController();
   String? _iceRelation;
   bool _sameAddress = true;
-  final _errors = <String, String>{};
+  final _errors = FormErrors(personalInfoLabels);
+  final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
@@ -51,6 +57,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
     _current.dispose();
     _iceName.dispose();
     _iceMobile.dispose();
+    _anchors.dispose();
     super.dispose();
   }
 
@@ -93,7 +100,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
 
   bool _validate() {
     _errors.clear();
-    _permanent.validateInto(_errors);
+    _permanent.validateInto(_errors, pincodeRequired: true);
     if (!_sameAddress) _current.validateInto(_errors);
     validateEmergencyContact(
       name: _iceName.text.trim(),
@@ -101,6 +108,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
       mobile: _iceMobile.text.trim(),
       ownMobile: _ownMobile,
       errors: _errors,
+      required: true,
     );
     setState(() {});
     return _errors.isEmpty;
@@ -110,7 +118,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
     setState(() => _status = '');
     if (!_validate()) {
       setState(() => _status = 'Check the highlighted fields');
-      return;
+      return showFormErrors(context, _errors, _anchors);
     }
 
     setState(() => _busy = true);
@@ -120,13 +128,9 @@ class _State extends ConsumerState<PersonalInfoScreen> {
       // Sent only when it is a real second address. Ticking the box is enough
       // on its own — the API clears the five columns itself.
       if (!_sameAddress) ..._current.toBody(),
-      // Left out when blank, not sent as '': the name has a 2-120 length rule
-      // and the mobile a ten-digit regex, both of which an empty string fails.
-      if (_iceName.text.trim().isNotEmpty)
-        'emergencyContactName': _iceName.text.trim(),
-      if (_iceRelation != null) 'emergencyContactRelation': _iceRelation,
-      if (_iceMobile.text.trim().isNotEmpty)
-        'emergencyContactMobile': _iceMobile.text.trim(),
+      'emergencyContactName': _iceName.text.trim(),
+      'emergencyContactRelation': _iceRelation,
+      'emergencyContactMobile': _iceMobile.text.trim(),
     });
     if (!mounted) return;
     setState(() => _busy = false);
@@ -154,7 +158,12 @@ class _State extends ConsumerState<PersonalInfoScreen> {
       onBack: context.canPop() ? context.pop : null,
       children: [
         const WizardSectionLabel('PERMANENT ADDRESS'),
-        AddressFormBlock(controllers: _permanent, errors: _errors),
+        AddressFormBlock(
+          controllers: _permanent,
+          errors: _errors,
+          pincodeRequired: true,
+          anchors: _anchors,
+        ),
         ...personalExtrasFields(
           current: _current,
           sameAddress: _sameAddress,
@@ -167,6 +176,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
             _errors.remove('emergencyContactRelation');
           }),
           errors: _errors,
+          anchors: _anchors,
         ),
         const SizedBox(height: 8),
         HFPrimaryButton(
@@ -174,18 +184,7 @@ class _State extends ConsumerState<PersonalInfoScreen> {
           busy: _busy,
           onPressed: _save,
         ),
-        ConstrainedBox(
-          // A minimum rather than a fixed height: envelopeMessage joins the
-          // backend's field errors with newlines, and 22px clipped all but one.
-          constraints: const BoxConstraints(minHeight: 22),
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status),
       ],
     );
   }

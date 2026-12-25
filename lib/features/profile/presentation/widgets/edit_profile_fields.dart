@@ -22,7 +22,8 @@ List<Widget> basicFields({
 }) => [
   const WizardSectionLabel('BASIC INFORMATION'),
   WizardField(
-    label: 'FULL NAME *',
+    label: 'FULL NAME',
+    required: true,
     error: errors['name'],
     child: WizardInput(controller: c.name, hint: 'Your full name'),
   ),
@@ -75,7 +76,8 @@ List<Widget> professionalFields({
 }) => [
   const WizardSectionLabel('PROFESSIONAL SUMMARY'),
   WizardField(
-    label: 'YEARS OF EXPERIENCE *',
+    label: 'YEARS OF EXPERIENCE',
+    required: true,
     error: errors['experience'],
     child: WizardInput(
       controller: c.experience,
@@ -124,7 +126,8 @@ List<Widget> locationFields({
 }) => [
   const WizardSectionLabel('PERMANENT ADDRESS'),
   WizardField(
-    label: 'ADDRESS *',
+    label: 'ADDRESS',
+    required: true,
     error: errors['addressLine'],
     child: WizardInput(controller: c.addressLine, hint: 'House, street'),
   ),
@@ -137,7 +140,8 @@ List<Widget> locationFields({
     children: [
       Expanded(
         child: WizardField(
-          label: 'CITY *',
+          label: 'CITY',
+          required: true,
           error: errors['city'],
           child: WizardInput(controller: c.city, hint: 'City'),
         ),
@@ -159,7 +163,8 @@ List<Widget> locationFields({
     ],
   ),
   WizardField(
-    label: 'STATE *',
+    label: 'STATE',
+    required: true,
     error: errors['state'],
     child: WizardInput(controller: c.state, hint: 'State'),
   ),

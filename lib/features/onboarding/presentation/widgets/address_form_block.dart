@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import '../../../../core/theme/tokens.dart';
 import 'address_controllers.dart';
 import 'wizard_field.dart';
@@ -16,6 +17,8 @@ class AddressFormBlock extends StatelessWidget {
     required this.controllers,
     required this.errors,
     this.hintPrefix = '',
+    this.pincodeRequired = false,
+    this.anchors,
   });
 
   final AddressControllers controllers;
@@ -25,7 +28,12 @@ class AddressFormBlock extends StatelessWidget {
   /// twice over reads as the same box repeated.
   final String hintPrefix;
 
+  /// See [AddressControllers.validateInto].
+  final bool pincodeRequired;
+  final FormAnchors? anchors;
+
   String? _error(String base) => errors[controllers.key(base)];
+  FocusNode? _anchor(String base) => anchors?[controllers.key(base)];
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +41,10 @@ class AddressFormBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         WizardField(
-          label: 'ADDRESS *',
+          label: 'ADDRESS',
+          required: true,
           error: _error('addressLine'),
+          anchor: _anchor('addressLine'),
           child: WizardInput(
             controller: controllers.addressLine,
             hint: '${hintPrefix}House / building, street and area',
@@ -54,8 +64,10 @@ class AddressFormBlock extends StatelessWidget {
           children: [
             Expanded(
               child: WizardField(
-                label: 'CITY *',
+                label: 'CITY',
+                required: true,
                 error: _error('city'),
+                anchor: _anchor('city'),
                 child: WizardInput(
                   controller: controllers.city,
                   hint: 'Enter city',
@@ -65,8 +77,10 @@ class AddressFormBlock extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: WizardField(
-                label: 'STATE *',
+                label: 'STATE',
+                required: true,
                 error: _error('state'),
+                anchor: _anchor('state'),
                 child: WizardInput(
                   controller: controllers.state,
                   hint: 'Enter state',
@@ -77,7 +91,9 @@ class AddressFormBlock extends StatelessWidget {
         ),
         WizardField(
           label: 'PIN CODE',
+          required: pincodeRequired,
           error: _error('pincode'),
+          anchor: _anchor('pincode'),
           child: WizardInput(
             controller: controllers.pincode,
             hint: '6-digit PIN',

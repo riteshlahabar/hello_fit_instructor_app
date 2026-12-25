@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_providers.dart';
 import '../../catalog/domain/service_category.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/specialisation_submitter.dart';
 import 'widgets/category_pick_list.dart';
+import 'widgets/wizard_field_error.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 15 — Fitness Specialization. Step 4 of 6.
 ///
@@ -32,9 +37,17 @@ class SpecialisationScreen extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<SpecialisationScreen> {
   final _selected = <String>{};
+  final _errors = FormErrors(const {'categories': 'Your categories'});
+  final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
+
+  @override
+  void dispose() {
+    _anchors.dispose();
+    super.dispose();
+  }
 
   void _prefill() {
     if (_loaded) return;
@@ -46,8 +59,11 @@ class _State extends ConsumerState<SpecialisationScreen> {
 
   Future<void> _save() async {
     if (_selected.isEmpty) {
-      setState(() => _status = 'Choose at least one category');
-      return;
+      setState(() {
+        _errors['categories'] = 'Choose at least one category';
+        _status = '';
+      });
+      return showFormErrors(context, _errors, _anchors);
     }
 
     setState(() {
@@ -69,6 +85,7 @@ class _State extends ConsumerState<SpecialisationScreen> {
 
   void _toggleCategory(ServiceCategory category) => setState(() {
     if (!_selected.remove(category.name)) _selected.add(category.name);
+    _errors.clear();
   });
 
   @override
@@ -87,8 +104,15 @@ class _State extends ConsumerState<SpecialisationScreen> {
       // The master, not the profile: `_selected` is a draft.
       onRefresh: () => ref.refresh(serviceCategoriesProvider.future),
       children: [
-        const WizardSectionLabel('CHOOSE YOUR CATEGORIES'),
-        CategoryPickList(selectedNames: _selected, onToggle: _toggleCategory),
+        const WizardSectionLabel('CHOOSE YOUR CATEGORIES *'),
+        FieldAnchor(
+          node: _anchors['categories'],
+          child: CategoryPickList(
+            selectedNames: _selected,
+            onToggle: _toggleCategory,
+          ),
+        ),
+        WizardFieldError(_errors['categories']),
         const SizedBox(height: 6),
         Text(
           _tally,
@@ -112,18 +136,7 @@ class _State extends ConsumerState<SpecialisationScreen> {
           busy: _busy,
           onPressed: _save,
         ),
-        ConstrainedBox(
-          // A minimum rather than a fixed height: envelopeMessage joins the
-          // backend's field errors with newlines, and 22px clipped all but one.
-          constraints: const BoxConstraints(minHeight: 22),
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status),
       ],
     );
   }

@@ -31,7 +31,11 @@ Map<String, String> bankFormErrors({
   }
   if (!RegExp(r'^\d{9,18}$').hasMatch(account.trim())) {
     errors['account'] = 'Account number must be 9 to 18 digits';
-  } else if (account.trim() != confirm.trim()) {
+  }
+  if (confirm.trim().isEmpty) {
+    errors['confirm'] = 'Enter the account number again';
+  } else if (!errors.containsKey('account') &&
+      account.trim() != confirm.trim()) {
     errors['confirm'] = 'Account numbers do not match';
   }
   if (!RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(ifsc.trim().toUpperCase())) {

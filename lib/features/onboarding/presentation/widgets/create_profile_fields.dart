@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/forms/form_anchors.dart';
+import '../../../../core/forms/form_errors.dart';
 import 'dob_gender_row.dart';
 import 'wizard_field.dart';
 import 'wizard_scaffold.dart';
+
+/// What the missing-fields box calls page 12's fields, in screen order.
+const createProfileLabels = {
+  'name': 'Full name',
+  'email': 'Email address',
+  'dob': 'Date of birth',
+  'gender': 'Gender',
+};
 
 /// `BASIC INFORMATION` — page 12's four fields.
 ///
@@ -12,11 +22,9 @@ import 'wizard_scaffold.dart';
 List<Widget> createProfileFields({
   required TextEditingController name,
   required TextEditingController email,
-  required String? nameError,
-  required String? emailError,
-  required VoidCallback onNameChanged,
-  required VoidCallback onEmailChanged,
-  required String? dobError,
+  required FormErrors errors,
+  required FormAnchors anchors,
+  required ValueChanged<String> onFixed,
   required String dobText,
   required String? gender,
   required Map<String, String> genders,
@@ -26,12 +34,14 @@ List<Widget> createProfileFields({
 }) => [
   const WizardSectionLabel('BASIC INFORMATION'),
   WizardField(
-    label: 'FULL NAME *',
-    error: nameError,
+    label: 'FULL NAME',
+    required: true,
+    error: errors['name'],
+    anchor: anchors['name'],
     child: WizardInput(
       controller: name,
       hint: 'Enter your full name',
-      onChanged: (_) => onNameChanged(),
+      onChanged: (_) => onFixed('name'),
     ),
   ),
   // Asked here since 27-11-2026 (client): page 66 could edit an email address
@@ -40,19 +50,23 @@ List<Widget> createProfileFields({
   // page 66 — the two screens have to agree.
   WizardField(
     label: 'EMAIL ADDRESS',
-    error: emailError,
+    error: errors['email'],
+    anchor: anchors['email'],
     child: WizardInput(
       controller: email,
       hint: 'you@example.com',
       keyboardType: TextInputType.emailAddress,
-      onChanged: (_) => onEmailChanged(),
+      onChanged: (_) => onFixed('email'),
     ),
   ),
-  // Required (client, 25-12-2026): `wizard_resume.dart` sends an applicant
-  // without one back to this page.
+  // Both required: `wizard_resume.dart` sends an applicant without them back
+  // to this page.
   DobGenderRow(
-    dobRequired: true,
-    dobError: dobError,
+    required: true,
+    dobError: errors['dob'],
+    genderError: errors['gender'],
+    dobAnchor: anchors['dob'],
+    genderAnchor: anchors['gender'],
     dobText: dobText,
     gender: gender,
     genders: genders,

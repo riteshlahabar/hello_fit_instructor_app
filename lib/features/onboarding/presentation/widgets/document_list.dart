@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../profile/domain/instructor_profile.dart';
 import '../../../profile/domain/upload_rules.dart';
@@ -15,8 +16,8 @@ import 'wizard_scaffold.dart';
 ///
 /// Every required row carries a red asterisk; `onboarding.optionalDocuments`
 /// (police verification, client 10-12-2026) follow under their own label.
-/// [invalid] is what SAVE & CONTINUE found empty; [keys] let the screen
-/// scroll to the first of them.
+/// [invalid] is what SAVE & CONTINUE found empty; [anchors] let the
+/// screen go to the first of them.
 class DocumentList extends StatelessWidget {
   const DocumentList({
     super.key,
@@ -28,7 +29,7 @@ class DocumentList extends StatelessWidget {
     required this.onUpload,
     required this.onDelete,
     this.invalid = const {},
-    this.keys = const {},
+    required this.anchors,
   });
 
   /// Document types this trainer owes, in the policy's order.
@@ -45,7 +46,7 @@ class DocumentList extends StatelessWidget {
   final ValueChanged<String> onUpload;
   final ValueChanged<String> onDelete;
   final Set<String> invalid;
-  final Map<String, GlobalKey> keys;
+  final FormAnchors anchors;
 
   @override
   Widget build(BuildContext context) {
@@ -82,13 +83,16 @@ class DocumentList extends StatelessWidget {
 
   /// Single types fold to one row each; a multi-upload type lists every one
   /// of its documents.
-  Widget _row(String docType, {required bool isRequired}) {
-    final key = keys[docType];
+  Widget _row(String docType, {required bool isRequired}) => FieldAnchor(
+    node: anchors[docType],
+    child: _rows(docType, isRequired: isRequired),
+  );
+
+  Widget _rows(String docType, {required bool isRequired}) {
     final error = invalid.contains(docType);
 
     if (uploads.takesMany(docType)) {
       return CertificationRows(
-        key: key,
         label: documentLabel(docType),
         documents: documents
             .where((d) => d.docType == docType)
@@ -107,7 +111,6 @@ class DocumentList extends StatelessWidget {
       if (d.docType == docType) held = d;
     }
     return DocumentRow(
-      key: key,
       label: documentLabel(docType),
       document: held,
       busy: busyType == docType,

@@ -1,47 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import '../../../../core/theme/tokens.dart';
-
-const _fieldBorder = Color(0xFFE8DCCF);
+import 'wizard_field_error.dart';
 
 /// `.field` — a 10px caps label over a 48px control, with the error message
 /// under it (`frontend-conventions.md`: validate in the client, show the
 /// message next to the field).
+///
+/// [required] draws the red star. [error] also reddens the border of the
+/// control inside. [anchor] is what a failed save scrolls to.
 class WizardField extends StatelessWidget {
   const WizardField({
     super.key,
     required this.label,
     required this.child,
     this.error,
+    this.required = false,
+    this.anchor,
   });
 
   final String label;
   final Widget child;
   final String? error;
+  final bool required;
+  final FocusNode? anchor;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 7),
-          child,
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, left: 2),
-              child: Text(
-                error!,
-                style: const TextStyle(fontSize: 10, color: HFColors.primary),
+      child: FieldAnchor(
+        node: anchor,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(
+              TextSpan(
+                text: label,
+                children: [
+                  if (required)
+                    const TextSpan(
+                      text: ' *',
+                      style: TextStyle(color: HFColors.primary),
+                    ),
+                ],
               ),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
             ),
-        ],
+            const SizedBox(height: 7),
+            WizardInvalid(value: error != null, child: child),
+            WizardFieldError(error),
+          ],
+        ),
       ),
     );
   }
@@ -95,18 +107,12 @@ class WizardInput extends StatelessWidget {
           horizontal: 12,
           vertical: 14,
         ),
-        enabledBorder: _border(_fieldBorder),
-        disabledBorder: _border(_fieldBorder),
-        focusedBorder: _border(HFColors.primary, width: 1.5),
+        enabledBorder: WizardInvalid.restingBorder(context),
+        disabledBorder: wizardBorder(),
+        focusedBorder: wizardBorder(color: HFColors.primary, width: 1.5),
       ),
     );
   }
-
-  static OutlineInputBorder _border(Color color, {double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: BorderSide(color: color, width: width),
-      );
 }
 
 /// The `select` of the pack, same box as [WizardInput].
@@ -149,9 +155,9 @@ class WizardDropdown<T> extends StatelessWidget {
           horizontal: 12,
           vertical: 14,
         ),
-        enabledBorder: WizardInput._border(_fieldBorder),
-        disabledBorder: WizardInput._border(_fieldBorder),
-        focusedBorder: WizardInput._border(HFColors.primary, width: 1.5),
+        enabledBorder: WizardInvalid.restingBorder(context),
+        disabledBorder: wizardBorder(),
+        focusedBorder: wizardBorder(color: HFColors.primary, width: 1.5),
       ),
       items: [
         for (final entry in items.entries)

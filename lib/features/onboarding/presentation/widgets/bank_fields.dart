@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import 'upper_case_formatter.dart';
 import 'wizard_field.dart';
+
+/// What the missing-fields box calls page 20's fields, in screen order.
+const bankFieldLabels = {
+  'upi': 'UPI ID',
+  'holder': 'Account holder name',
+  'bank': 'Bank name',
+  'account': 'Account number',
+  'confirm': 'Confirm account number',
+  'ifsc': 'IFSC code',
+};
 
 /// The five bank fields of page 20, shown only when the payout radio is on
 /// `BANK`. Split out of `bank_account_screen.dart` so that file stays under
@@ -17,6 +28,7 @@ class BankFields extends StatelessWidget {
     required this.ifsc,
     required this.accountType,
     required this.errors,
+    required this.anchors,
     required this.onAccountTypeChanged,
   });
 
@@ -27,6 +39,7 @@ class BankFields extends StatelessWidget {
   final TextEditingController ifsc;
   final String accountType;
   final Map<String, String> errors;
+  final FormAnchors anchors;
   final ValueChanged<String> onAccountTypeChanged;
 
   @override
@@ -35,21 +48,27 @@ class BankFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         WizardField(
-          label: 'ACCOUNT HOLDER NAME *',
+          label: 'ACCOUNT HOLDER NAME',
+          required: true,
           error: errors['holder'],
+          anchor: anchors['holder'],
           child: WizardInput(
             controller: holder,
             hint: 'Name as per bank records',
           ),
         ),
         WizardField(
-          label: 'BANK NAME *',
+          label: 'BANK NAME',
+          required: true,
           error: errors['bank'],
+          anchor: anchors['bank'],
           child: WizardInput(controller: bank, hint: 'Enter your bank name'),
         ),
         WizardField(
-          label: 'ACCOUNT NUMBER *',
+          label: 'ACCOUNT NUMBER',
+          required: true,
           error: errors['account'],
+          anchor: anchors['account'],
           child: WizardInput(
             controller: account,
             hint: 'Enter bank account number',
@@ -59,8 +78,10 @@ class BankFields extends StatelessWidget {
           ),
         ),
         WizardField(
-          label: 'CONFIRM ACCOUNT NUMBER *',
+          label: 'CONFIRM ACCOUNT NUMBER',
+          required: true,
           error: errors['confirm'],
+          anchor: anchors['confirm'],
           child: WizardInput(
             controller: confirm,
             hint: 'Re-enter account number',
@@ -70,8 +91,10 @@ class BankFields extends StatelessWidget {
           ),
         ),
         WizardField(
-          label: 'IFSC CODE *',
+          label: 'IFSC CODE',
+          required: true,
           error: errors['ifsc'],
+          anchor: anchors['ifsc'],
           child: WizardInput(
             controller: ifsc,
             hint: 'e.g. HDFC0001234',

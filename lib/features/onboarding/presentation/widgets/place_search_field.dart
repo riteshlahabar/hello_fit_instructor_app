@@ -25,6 +25,7 @@ class PlaceSearchField extends StatefulWidget {
     required this.onSearch,
     required this.onPicked,
     this.error,
+    this.anchor,
     this.enabled = true,
   });
 
@@ -36,6 +37,7 @@ class PlaceSearchField extends StatefulWidget {
   final Future<void> Function(PlaceSuggestion picked) onPicked;
 
   final String? error;
+  final FocusNode? anchor;
   final bool enabled;
 
   @override
@@ -108,8 +110,10 @@ class _PlaceSearchFieldState extends State<PlaceSearchField> {
   @override
   Widget build(BuildContext context) {
     return WizardField(
-      label: 'SEARCH YOUR SERVICE AREAS *',
+      label: 'SEARCH YOUR SERVICE AREAS',
+      required: true,
       error: widget.error,
+      anchor: widget.anchor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

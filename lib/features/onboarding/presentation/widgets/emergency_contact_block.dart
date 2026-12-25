@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../profile/domain/profile_address.dart';
 import 'wizard_field.dart';
@@ -19,6 +20,7 @@ class EmergencyContactBlock extends StatelessWidget {
     required this.relation,
     required this.onRelationChanged,
     required this.errors,
+    this.anchors,
   });
 
   final TextEditingController name;
@@ -26,6 +28,7 @@ class EmergencyContactBlock extends StatelessWidget {
   final String? relation;
   final ValueChanged<String?> onRelationChanged;
   final Map<String, String> errors;
+  final FormAnchors? anchors;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +44,17 @@ class EmergencyContactBlock extends StatelessWidget {
           ),
         ),
         WizardField(
-          label: 'CONTACT NAME *',
+          label: 'CONTACT NAME',
+          required: true,
           error: errors['emergencyContactName'],
+          anchor: anchors?['emergencyContactName'],
           child: WizardInput(controller: name, hint: 'Full name'),
         ),
         WizardField(
-          label: 'RELATION *',
+          label: 'RELATION',
+          required: true,
           error: errors['emergencyContactRelation'],
+          anchor: anchors?['emergencyContactRelation'],
           child: WizardDropdown<String>(
             value: relation,
             items: emergencyRelations,
@@ -56,8 +63,10 @@ class EmergencyContactBlock extends StatelessWidget {
           ),
         ),
         WizardField(
-          label: 'CONTACT MOBILE *',
+          label: 'CONTACT MOBILE',
+          required: true,
           error: errors['emergencyContactMobile'],
+          anchor: anchors?['emergencyContactMobile'],
           child: WizardInput(
             controller: mobile,
             hint: '10-digit mobile number',
@@ -75,19 +84,20 @@ class EmergencyContactBlock extends StatelessWidget {
 /// under the API's own key names, so a 400 and a local failure light the same
 /// field.
 ///
-/// All three fields are starred **and** all-or-nothing: an applicant who has
-/// not reached this group yet leaves it empty and is not nagged, but a name
-/// without a number is not an emergency contact.
+/// [required] is page 13, where all three must be filled: resume sends an
+/// applicant without them back there. Without it (Edit Profile) the group may
+/// stay empty, but a name without a number is not an emergency contact.
 void validateEmergencyContact({
   required String name,
   required String? relation,
   required String mobile,
   required String ownMobile,
   required Map<String, String> errors,
+  bool required = false,
 }) {
   final anything =
       name.isNotEmpty || mobile.isNotEmpty || (relation ?? '').isNotEmpty;
-  if (!anything) return;
+  if (!required && !anything) return;
 
   if (name.length < 2) {
     errors['emergencyContactName'] = 'Enter your contact’s name';

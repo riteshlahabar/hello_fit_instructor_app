@@ -1,9 +1,26 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import 'address_controllers.dart';
 import 'address_form_block.dart';
 import 'emergency_contact_block.dart';
 import 'wizard_scaffold.dart';
+
+/// What the missing-fields box calls page 13's fields, in screen order. The
+/// two addresses hold the same five fields, so the second one says which.
+const personalInfoLabels = {
+  'addressLine': 'Address',
+  'city': 'City',
+  'state': 'State',
+  'pincode': 'PIN code',
+  'currentAddressLine': 'Current address',
+  'currentCity': 'Current address city',
+  'currentState': 'Current address state',
+  'currentPincode': 'Current address PIN code',
+  'emergencyContactName': 'Emergency contact name',
+  'emergencyContactRelation': 'Emergency contact relation',
+  'emergencyContactMobile': 'Emergency contact mobile',
+};
 
 /// `CURRENT ADDRESS` and `EMERGENCY CONTACT` — the two groups added on
 /// 01-12-2026 (client), asked identically on page 13 and page 66.
@@ -24,6 +41,7 @@ List<Widget> personalExtrasFields({
   required String? iceRelation,
   required ValueChanged<String?> onRelationChanged,
   required Map<String, String> errors,
+  FormAnchors? anchors,
 }) => [
   const WizardSectionLabel('CURRENT ADDRESS'),
   SameAsPermanentCheck(value: sameAddress, onChanged: onSameChanged),
@@ -33,6 +51,7 @@ List<Widget> personalExtrasFields({
     AddressFormBlock(
       controllers: current,
       errors: errors,
+      anchors: anchors,
       hintPrefix: 'Where you live now — ',
     ),
   const WizardSectionLabel('EMERGENCY CONTACT'),
@@ -42,5 +61,6 @@ List<Widget> personalExtrasFields({
     relation: iceRelation,
     onRelationChanged: onRelationChanged,
     errors: errors,
+    anchors: anchors,
   ),
 ];

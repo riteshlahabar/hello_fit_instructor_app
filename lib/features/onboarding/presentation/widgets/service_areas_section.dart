@@ -25,6 +25,7 @@ class ServiceAreasSection extends ConsumerStatefulWidget {
     super.key,
     required this.onStatus,
     this.error,
+    this.anchor,
     this.enabled = true,
   });
 
@@ -33,6 +34,7 @@ class ServiceAreasSection extends ConsumerStatefulWidget {
   final ValueChanged<String> onStatus;
 
   final String? error;
+  final FocusNode? anchor;
   final bool enabled;
 
   @override
@@ -113,6 +115,7 @@ class ServiceAreasSectionState extends ConsumerState<ServiceAreasSection> {
           onSearch: _search,
           onPicked: _add,
           error: widget.error,
+          anchor: widget.anchor,
           enabled: enabled,
         ),
         if (state.isLoading && rows.isEmpty)

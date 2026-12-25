@@ -11,8 +11,11 @@ class DobGenderRow extends StatelessWidget {
     required this.genders,
     required this.onPickDob,
     required this.onGenderChanged,
-    this.dobRequired = false,
+    this.required = false,
     this.dobError,
+    this.genderError,
+    this.dobAnchor,
+    this.genderAnchor,
   });
 
   final String dobText;
@@ -20,8 +23,14 @@ class DobGenderRow extends StatelessWidget {
   final Map<String, String> genders;
   final VoidCallback onPickDob;
   final ValueChanged<String?> onGenderChanged;
-  final bool dobRequired;
+
+  /// Stars both. Page 12 asks for them; Edit Profile, which shares this row,
+  /// does not.
+  final bool required;
   final String? dobError;
+  final String? genderError;
+  final FocusNode? dobAnchor;
+  final FocusNode? genderAnchor;
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +39,10 @@ class DobGenderRow extends StatelessWidget {
       children: [
         Expanded(
           child: WizardField(
-            label: dobRequired ? 'DATE OF BIRTH *' : 'DATE OF BIRTH',
+            label: 'DATE OF BIRTH',
+            required: required,
             error: dobError,
+            anchor: dobAnchor,
             child: InkWell(
               onTap: onPickDob,
               child: IgnorePointer(
@@ -47,6 +58,9 @@ class DobGenderRow extends StatelessWidget {
         Expanded(
           child: WizardField(
             label: 'GENDER',
+            required: required,
+            error: genderError,
+            anchor: genderAnchor,
             child: WizardDropdown<String>(
               value: gender,
               hint: 'Select gender',

@@ -66,6 +66,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Enter your date of birth'), findsOneWidget);
     expect(find.text('step 2'), findsNothing);
+    // The missing-fields box is over the form until OK.
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('DD-MM-YYYY'), warnIfMissed: false);
     await t.pumpAndSettle();

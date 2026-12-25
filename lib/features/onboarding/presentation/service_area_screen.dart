@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/service_location_providers.dart';
@@ -33,10 +36,17 @@ class ServiceAreaScreen extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<ServiceAreaScreen> {
   double _radius = 10;
-  String? _areaError;
+  final _errors = FormErrors(const {'areas': 'Your service areas'});
+  final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
   bool _loaded = false;
+
+  @override
+  void dispose() {
+    _anchors.dispose();
+    super.dispose();
+  }
 
   void _prefill() {
     if (_loaded) return;
@@ -58,14 +68,14 @@ class _State extends ConsumerState<ServiceAreaScreen> {
 
     if (areas.isEmpty) {
       setState(() {
-        _areaError = 'Add at least one service area';
+        _errors['areas'] = 'Add at least one service area';
         _status = 'Check the highlighted field';
       });
-      return;
+      return showFormErrors(context, _errors, _anchors);
     }
 
     setState(() {
-      _areaError = null;
+      _errors.clear();
       _busy = true;
       _status = '';
     });
@@ -101,7 +111,8 @@ class _State extends ConsumerState<ServiceAreaScreen> {
       children: [
         const WizardSectionLabel('WHERE YOU WORK'),
         ServiceAreasSection(
-          error: _areaError,
+          error: _errors['areas'],
+          anchor: _anchors['areas'],
           enabled: !_busy,
           onStatus: (message) => setState(() => _status = message),
         ),

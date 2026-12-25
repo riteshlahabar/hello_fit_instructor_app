@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/forms/form_anchors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../domain/experience_option.dart';
 import 'experience_radio.dart';
@@ -19,6 +20,7 @@ class ExperienceSection extends StatelessWidget {
     required this.busy,
     required this.error,
     required this.onPick,
+    this.anchor,
   });
 
   final String? selectedKey;
@@ -31,28 +33,32 @@ class ExperienceSection extends StatelessWidget {
   final String error;
 
   final ValueChanged<ExperienceOption> onPick;
+  final FocusNode? anchor;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const WizardSectionLabel('YOUR EXPERIENCE *'),
-        ExperienceRadio(selectedKey: selectedKey, busy: busy, onPick: onPick),
-        if (error.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              error,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-                color: HFColors.primary,
+    return FieldAnchor(
+      node: anchor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const WizardSectionLabel('YOUR EXPERIENCE *'),
+          ExperienceRadio(selectedKey: selectedKey, busy: busy, onPick: onPick),
+          if (error.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                error,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: HFColors.primary,
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

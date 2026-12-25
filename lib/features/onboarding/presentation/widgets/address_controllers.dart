@@ -75,7 +75,13 @@ class AddressControllers {
 
   /// Client-side rules, matching the DTO so nobody has to submit to find out.
   /// Writes into [errors] under the same keys [key] produces.
-  void validateInto(Map<String, String> errors) {
+  ///
+  /// [pincodeRequired] is page 13's permanent address: resume sends an
+  /// applicant without a PIN back there. Edit Profile leaves it optional.
+  void validateInto(
+    Map<String, String> errors, {
+    bool pincodeRequired = false,
+  }) {
     if (addressLine.text.trim().isEmpty) {
       errors[key('addressLine')] = 'Enter the address';
     }
@@ -83,7 +89,8 @@ class AddressControllers {
     if (state.text.trim().length < 2) errors[key('state')] = 'Enter the state';
 
     final pin = pincode.text.trim();
-    if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
+    if ((pincodeRequired || pin.isNotEmpty) &&
+        !RegExp(r'^\d{6}$').hasMatch(pin)) {
       errors[key('pincode')] = 'PIN code must be 6 digits';
     }
   }

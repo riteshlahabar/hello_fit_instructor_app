@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/domain/instructor_profile.dart';
@@ -12,6 +14,7 @@ import '../../profile/domain/upload_rules.dart';
 import '../domain/document_labels.dart';
 import 'widgets/document_list.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 16 — Certifications & Documents. Step 5 of 6.
 ///
@@ -42,34 +45,37 @@ class _State extends ConsumerState<DocumentsScreen> {
   String _status = '';
   String? _busyType;
   Set<String> _invalid = const {};
-  final _keys = <String, GlobalKey>{};
+  final _anchors = FormAnchors();
 
-  GlobalKey _keyFor(String docType) =>
-      _keys.putIfAbsent(docType, GlobalKey.new);
+  @override
+  void dispose() {
+    _anchors.dispose();
+    super.dispose();
+  }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (!widget.inWizard) {
       context.pop();
       return;
     }
     // Every required document before moving on (client, 10-12-2026);
     // police verification is optional, so the server never lists it here.
-    final profile = ref.read(profileControllerProvider).value;
-    final missing = profile?.onboarding.missingDocuments ?? const <String>[];
+    final onboarding = ref.read(profileControllerProvider).value?.onboarding;
+    final missing = onboarding?.missingDocuments ?? const <String>[];
     if (missing.isNotEmpty) {
       setState(() {
         _invalid = missing.toSet();
         _status = 'Please upload: ${documentLabelList(missing)}';
       });
-      final first = _keyFor(missing.first).currentContext;
-      if (first != null) {
-        Scrollable.ensureVisible(
-          first,
-          duration: const Duration(milliseconds: 300),
-          alignment: 0.2,
-        );
+      // The rows' own order, which is not promised to be the missing list's.
+      final errors = FormErrors({
+        for (final t in {...onboarding!.requiredDocuments, ...missing})
+          t: documentLabel(t),
+      });
+      for (final t in missing) {
+        errors[t] = 'Please upload this document';
       }
-      return;
+      return showFormErrors(context, errors, _anchors);
     }
     context.push('/onboarding/service-area');
   }
@@ -140,28 +146,14 @@ class _State extends ConsumerState<DocumentsScreen> {
           onUpload: _upload,
           onDelete: _delete,
           invalid: _invalid,
-          keys: {
-            for (final t in [...required, ...uploads.optionalDocuments])
-              t: _keyFor(t),
-          },
+          anchors: _anchors,
         ),
         const SizedBox(height: 16),
         HFPrimaryButton(
           label: widget.inWizard ? 'SAVE & CONTINUE' : 'DONE',
           onPressed: _continue,
         ),
-        ConstrainedBox(
-          // A minimum, not a fixed height: a refusal from the API can run to
-          // more than one line and 22px clipped all but the first.
-          constraints: const BoxConstraints(minHeight: 22),
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status, fontSize: 10),
       ],
     );
   }

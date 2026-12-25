@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/experience_options_providers.dart';
@@ -12,6 +14,7 @@ import '../domain/professional_options.dart';
 import 'widgets/experience_section.dart';
 import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 14 — Professional Details. Step 3 of 6.
 ///
@@ -37,7 +40,11 @@ class _State extends ConsumerState<ProfessionalScreen> {
   final _bio = TextEditingController();
 
   String? _clientBand;
-  final _errors = <String, String>{};
+  final _errors = FormErrors(const {
+    'experience': 'Your experience',
+    'bio': 'About me',
+  });
+  final _anchors = FormAnchors();
   String _status = '';
   bool _busy = false;
   bool _savingExperience = false;
@@ -47,6 +54,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
   void dispose() {
     _institute.dispose();
     _bio.dispose();
+    _anchors.dispose();
     super.dispose();
   }
 
@@ -95,7 +103,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
       _errors['bio'] = 'Write at least a couple of lines about yourself';
     }
     setState(() => _status = '');
-    if (_errors.isNotEmpty) return;
+    if (_errors.isNotEmpty) return showFormErrors(context, _errors, _anchors);
 
     setState(() => _busy = true);
     final result = await ref.read(profileControllerProvider.notifier).save({
@@ -141,6 +149,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
           busy: _savingExperience,
           error: _errors['experience'] ?? '',
           onPick: _pickExperience,
+          anchor: _anchors['experience'],
         ),
         WizardField(
           label: 'CLIENTS TRAINED',
@@ -159,8 +168,10 @@ class _State extends ConsumerState<ProfessionalScreen> {
           ),
         ),
         WizardField(
-          label: 'ABOUT ME *',
+          label: 'ABOUT ME',
+          required: true,
           error: _errors['bio'],
+          anchor: _anchors['bio'],
           child: WizardInput(
             controller: _bio,
             hint: 'How you train, who you train, what a session feels like',
@@ -179,16 +190,7 @@ class _State extends ConsumerState<ProfessionalScreen> {
           busy: _busy || _savingExperience,
           onPressed: _save,
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 22),
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status, fontSize: 10),
       ],
     );
   }

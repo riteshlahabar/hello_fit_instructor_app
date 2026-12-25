@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/forms/form_anchors.dart';
+import '../../../core/forms/form_errors.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../domain/bank_form_rules.dart';
@@ -12,6 +14,7 @@ import 'widgets/bank_fields.dart';
 import 'widgets/payout_method_radio.dart';
 import 'widgets/wizard_field.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 20 — Payout Details. `PUT /app/instructor/bank-account`.
 ///
@@ -42,7 +45,8 @@ class _State extends ConsumerState<BankAccountScreen> {
   final _upi = TextEditingController();
   String _method = 'BANK';
   String _type = 'SAVINGS';
-  final _errors = <String, String>{};
+  final _errors = FormErrors(bankFieldLabels);
+  final _anchors = FormAnchors();
   String _status = '';
   String? _onFile;
   bool _busy = false;
@@ -59,6 +63,7 @@ class _State extends ConsumerState<BankAccountScreen> {
     for (final c in [_holder, _bank, _account, _confirm, _ifsc, _upi]) {
       c.dispose();
     }
+    _anchors.dispose();
     super.dispose();
   }
 
@@ -102,14 +107,13 @@ class _State extends ConsumerState<BankAccountScreen> {
           upi: _upi.text,
         ),
       );
-
     setState(() {});
     return _errors.isEmpty;
   }
 
   Future<void> _save() async {
     setState(() => _status = '');
-    if (!_validate()) return;
+    if (!_validate()) return showFormErrors(context, _errors, _anchors);
 
     setState(() => _busy = true);
     final result = await ref
@@ -165,8 +169,10 @@ class _State extends ConsumerState<BankAccountScreen> {
         ),
         if (_method == 'UPI')
           WizardField(
-            label: 'UPI ID *',
+            label: 'UPI ID',
+            required: true,
             error: _errors['upi'],
+            anchor: _anchors['upi'],
             child: WizardInput(controller: _upi, hint: 'name@bank'),
           )
         else
@@ -178,6 +184,7 @@ class _State extends ConsumerState<BankAccountScreen> {
             ifsc: _ifsc,
             accountType: _type,
             errors: _errors,
+            anchors: _anchors,
             onAccountTypeChanged: (v) => setState(() => _type = v),
           ),
         const SizedBox(height: 8),
@@ -186,15 +193,7 @@ class _State extends ConsumerState<BankAccountScreen> {
           busy: _busy,
           onPressed: _save,
         ),
-        SizedBox(
-          height: 22,
-          child: Center(
-            child: Text(
-              _status,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status, fontSize: 10),
       ],
     );
   }

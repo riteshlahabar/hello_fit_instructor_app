@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_result.dart';
-import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_missing_fields_dialog.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../profile/data/profile_providers.dart';
 import '../data/trainer_rules_providers.dart';
@@ -11,6 +11,7 @@ import 'widgets/rules_signature_section.dart';
 import 'widgets/signature_controller.dart';
 import 'widgets/submit_pieces.dart';
 import 'widgets/wizard_scaffold.dart';
+import 'widgets/wizard_status.dart';
 
 /// Page 21 — Submit Profile for Verification.
 ///
@@ -180,18 +181,13 @@ class _State extends ConsumerState<SubmitScreen> {
         HFPrimaryButton(
           label: 'SUBMIT FOR VERIFICATION',
           busy: _busy,
-          onPressed: _accepted && canSubmit ? _submit : null,
+          onPressed: canSubmit
+              ? (_accepted ? _submit : null)
+              : blockers.isEmpty
+              ? null
+              : () => showMissingFields(context, blockers),
         ),
-        SizedBox(
-          height: 30,
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: HFColors.primary),
-            ),
-          ),
-        ),
+        WizardStatus(_status, fontSize: 10),
       ],
     );
   }
