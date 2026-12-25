@@ -6,6 +6,8 @@ import '../../../core/dates/app_date.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_primary_button.dart';
+import '../../../core/widgets/hf_refresh.dart';
+import '../../onboarding/presentation/widgets/load_retry.dart';
 import '../../onboarding/presentation/widgets/personal_extras_section.dart';
 import '../../onboarding/presentation/widgets/service_areas_section.dart';
 import '../../onboarding/presentation/widgets/wizard_scaffold.dart';
@@ -94,7 +96,7 @@ class _State extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(profileControllerProvider);
+    final state = ref.watch(profileControllerProvider);
     ref.watch(ownMobileProvider);
     _prefill();
 
@@ -107,72 +109,83 @@ class _State extends ConsumerState<EditProfileScreen> {
           'Keep your trainer profile up to date so clients can get to know '
           'you.',
       onBack: context.canPop() ? context.pop : null,
-      children: [
-        const WizardSectionLabel('PROFILE PHOTO'),
-        EditProfilePhoto(
-          busy: _busy,
-          onBusy: (v) => setState(() => _busy = v),
-        ),
-        ...basicFields(
-          c: _form.c,
-          errors: _form.errors,
-          mobile: _mobile,
-          gender: _form.gender,
-          dobText: _form.dob == null ? '' : formatDdMmYyyy(_form.dob!),
-          onPickDob: _pickDob,
-          onGenderChanged: (v) => setState(() => _form.gender = v),
-          onBioChanged: () => setState(() {}),
-        ),
-        ...professionalFields(
-          c: _form.c,
-          errors: _form.errors,
-          qualification: _form.qualification,
-          clientBand: _form.clientBand,
-          onQualification: (v) => setState(() => _form.qualification = v),
-          onClientBand: (v) => setState(() => _form.clientBand = v),
-        ),
-        // Page 18's own block, same widget as the wizard screen — the areas
-        // save as they are added, so Save Changes does not carry them.
-        const WizardSectionLabel('WHERE YOU WORK'),
-        ServiceAreasSection(
-          enabled: !_busy,
-          onStatus: (message) => setState(() => _status = message),
-        ),
-        const SizedBox(height: 14),
-        ...locationFields(
-          c: _form.c,
-          errors: _form.errors,
-          radius: _form.radius,
-          onRadius: (v) => setState(() => _form.radius = v),
-        ),
-        // Same two groups page 13 asks, from the same function — written
-        // twice, the two screens drift (the 27-11-2026 lesson).
-        ...personalExtrasFields(
-          current: _form.c.current,
-          sameAddress: _form.sameAddress,
-          onSameChanged: (v) => setState(() => _form.setSameAddress(v)),
-          iceName: _form.c.iceName,
-          iceMobile: _form.c.iceMobile,
-          iceRelation: _form.iceRelation,
-          onRelationChanged: (v) => setState(() {
-            _form.iceRelation = v;
-            _form.errors.remove('emergencyContactRelation');
-          }),
-          errors: _form.errors,
-        ),
-        const SizedBox(height: 8),
-        HFPrimaryButton(label: 'SAVE CHANGES', busy: _busy, onPressed: _save),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 22),
-          child: Center(
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: HFColors.primary),
-            ),
+      // No form until the profile is read: a blank one would be saved over
+      // the real details, the travel distance first of all.
+      children: switch (state) {
+        _ when _loaded => _fields,
+        AsyncError(:final error) => [
+          LoadRetry(
+            error: error,
+            onRetry: () => ref.invalidate(profileControllerProvider),
           ),
-        ),
-      ],
+        ],
+        AsyncData() => _fields,
+        _ => const [HFLoadingRow()],
+      },
     );
   }
+
+  List<Widget> get _fields => [
+    const WizardSectionLabel('PROFILE PHOTO'),
+    EditProfilePhoto(busy: _busy, onBusy: (v) => setState(() => _busy = v)),
+    ...basicFields(
+      c: _form.c,
+      errors: _form.errors,
+      mobile: _mobile,
+      gender: _form.gender,
+      dobText: _form.dob == null ? '' : formatDdMmYyyy(_form.dob!),
+      onPickDob: _pickDob,
+      onGenderChanged: (v) => setState(() => _form.gender = v),
+      onBioChanged: () => setState(() {}),
+    ),
+    ...professionalFields(
+      c: _form.c,
+      errors: _form.errors,
+      qualification: _form.qualification,
+      clientBand: _form.clientBand,
+      onQualification: (v) => setState(() => _form.qualification = v),
+      onClientBand: (v) => setState(() => _form.clientBand = v),
+    ),
+    // Page 18's own block, same widget as the wizard screen — the areas
+    // save as they are added, so Save Changes does not carry them.
+    const WizardSectionLabel('WHERE YOU WORK'),
+    ServiceAreasSection(
+      enabled: !_busy,
+      onStatus: (message) => setState(() => _status = message),
+    ),
+    const SizedBox(height: 14),
+    ...locationFields(
+      c: _form.c,
+      errors: _form.errors,
+      radius: _form.radius,
+      onRadius: (v) => setState(() => _form.radius = v),
+    ),
+    // Same two groups page 13 asks, from the same function — written
+    // twice, the two screens drift (the 27-11-2026 lesson).
+    ...personalExtrasFields(
+      current: _form.c.current,
+      sameAddress: _form.sameAddress,
+      onSameChanged: (v) => setState(() => _form.setSameAddress(v)),
+      iceName: _form.c.iceName,
+      iceMobile: _form.c.iceMobile,
+      iceRelation: _form.iceRelation,
+      onRelationChanged: (v) => setState(() {
+        _form.iceRelation = v;
+        _form.errors.remove('emergencyContactRelation');
+      }),
+      errors: _form.errors,
+    ),
+    const SizedBox(height: 8),
+    HFPrimaryButton(label: 'SAVE CHANGES', busy: _busy, onPressed: _save),
+    ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 22),
+      child: Center(
+        child: Text(
+          _status,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11, color: HFColors.primary),
+        ),
+      ),
+    ),
+  ];
 }
